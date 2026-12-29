@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GeoFace SaaS — 桌面 GEO 优化平台合并需求文档 v1.0</title>
+<style>
+:root{--bg:#f8fafc;--surface:#ffffff;--border:#e2e8f0;--text:#0f172a;--muted:#475569;--accent:#2563eb;--accent-soft:#eff6ff;--success:#059669;--success-soft:#ecfdf5;--danger:#dc2626;--danger-soft:#fef2f2;--warn:#d97706;--warn-soft:#fffbeb;--code-bg:#f1f5f9;--sidebar-w:260px;--navy:#172b46}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.7;display:flex;min-height:100vh}
+aside{position:fixed;top:0;left:0;width:var(--sidebar-w);height:100vh;background:var(--surface);border-right:1px solid var(--border);padding:28px 20px;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.brand-badge{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.brand-title{font-size:20px;font-weight:700;letter-spacing:-.02em}
+.brand-sub{font-size:12px;color:var(--muted);margin-bottom:24px}
+nav ul{list-style:none}
+nav li{margin-bottom:4px}
+nav a{display:block;padding:7px 12px;border-radius:8px;color:var(--muted);text-decoration:none;font-size:14px;transition:all .15s ease}
+nav a:hover{background:var(--accent-soft);color:var(--accent)}
+nav a.sub{padding-left:24px;font-size:13px}
+main{margin-left:var(--sidebar-w);flex:1;padding:40px 48px 80px;max-width:1080px}
+header.doc-header{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:32px 36px;margin-bottom:28px}
+.doc-tag{display:inline-block;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;margin-bottom:12px}
+h1{font-size:30px;font-weight:800;letter-spacing:-.02em;margin-bottom:10px}
+.meta-row{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--muted);margin-top:14px}
+section{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px 34px;margin-bottom:24px}
+h2{font-size:20px;font-weight:700;padding-bottom:10px;margin-bottom:16px;border-bottom:1px solid var(--border)}
+h3{font-size:16px;font-weight:700;margin:20px 0 10px}
+h4{font-size:14px;font-weight:700;margin:12px 0 6px;color:var(--navy)}
+p{margin-bottom:12px;font-size:15px}
+ul,ol{padding-left:22px;margin-bottom:14px}
+li{margin-bottom:6px;font-size:14.5px}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;background:var(--code-bg);padding:2px 6px;border-radius:5px;font-size:13px}
+.flow-box{background:var(--accent-soft);border:1px solid #bfdbfe;border-radius:10px;padding:14px 18px;font-size:14px;font-weight:600;color:#1e3a8a;margin:14px 0 6px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin:14px 0 18px;font-size:14px}
+th,td{border:1px solid var(--border);padding:10px 14px;text-align:left;vertical-align:top}
+th{background:#f8fafc;font-weight:700;color:#1e293b}
+.table-wrap{overflow-x:auto}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:12px}
+.card{border:1px solid var(--border);border-radius:12px;padding:18px 20px}
+.card.in-scope{background:var(--success-soft);border-color:#a7f3d0}
+.card.out-scope{background:var(--danger-soft);border-color:#fecaca}
+.card h3{margin-top:0;font-size:15px}
+.card.in-scope h3{color:var(--success)}
+.card.out-scope h3{color:var(--danger)}
+.state-block{background:#0f172a;color:#e2e8f0;padding:14px 18px;border-radius:10px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:13px;line-height:1.7;margin:10px 0 16px;overflow-x:auto}
+pre{background:#122036;color:#e2e8f0;padding:14px 16px;border-radius:8px;overflow-x:auto;font:12.5px/1.6 Consolas,"SFMono-Regular",monospace;margin:10px 0}
+.note{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:12px 16px;font-size:13.5px;margin:12px 0}
+.callout{padding:12px 15px;border-radius:8px;margin:12px 0;font-size:13.5px;border-left:4px solid var(--accent);background:var(--accent-soft);color:#1e3a5f}
+.callout-warn{border-left-color:var(--warn);background:var(--warn-soft);color:#78350f}
+.callout-danger{border-left-color:var(--danger);background:var(--danger-soft);color:#7f1d1d}
+.callout-ok{border-left-color:#16a34a;background:#f0fdf4;color:#14532d}
+.wire{background:var(--code-bg);border:1px dashed #94a3b8;border-radius:10px;padding:14px 18px;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto;white-space:pre;margin:10px 0 16px}
+.badge{display:inline-block;padding:2px 7px;border-radius:4px;font-size:11.5px;font-weight:600}
+.bg-green{background:#dcfce7;color:#15803d}.bg-red{background:#fee2e2;color:#b91c1c}.bg-amber{background:#fef9c3;color:#a16207}.bg-blue{background:#eff6ff;color:#2563eb}
+main{min-width:0}
+a{color:var(--accent)}
+@media(max-width:900px){aside{display:none}main{margin-left:0;padding:20px 16px 60px}.grid-2{grid-template-columns:1fr}}
+@media print{aside{display:none}main{margin-left:0;padding:0;max-width:100%}section,header.doc-header{break-inside:avoid;border:1px solid #cbd5e1}}
+</style></head><body>
+<aside><div class="brand"><div class="brand-badge">GF</div><div class="brand-title">GeoFace</div></div><div class="brand-sub">SaaS 合并文档 v1.0</div>
+<nav><ul>
+<li><a href="#s1">1. 产品定位与目标用户</a></li>
+<li><a href="#s2">2. 总体架构</a></li>
+<li><a href="#s3">3. 两类身份与权限边界</a></li>
+<li><a href="#s4">4. 技术栈</a></li>
+<li><a href="#s5">5. 范围与分期</a></li>
+<li><a href="#s6">6. 引擎支持清单</a></li>
+<li><a href="#s7">7. 数据库设计</a></li>
+<li><a href="#s8">8. 功能模块与业务规则</a></li>
+<li><a href="#s9">9. 指标口径</a></li>
+<li><a href="#s10">10. 核心状态机</a></li>
+<li><a href="#s11">11. 页面清单与界面草图</a></li>
+<li><a href="#s12">12. 云端 API 规范</a></li>
+<li><a href="#s13">13. 管理后台 Web 设计</a></li>
+<li><a href="#s14">14. 非功能要求与定时任务</a></li>
+<li><a href="#s15">15. 安全边界与威胁模型</a></li>
+<li><a href="#s16">16. 部署与运维</a></li>
+<li><a href="#s17">17. 核心数据实体</a></li>
+<li><a href="#s18">18. 电子发票与退款流程</a></li>
+<li><a href="#s19">19. 验收标准</a></li>
+<li><a href="#s20">20. 风险与待定事项</a></li>
+</ul></nav></aside>
+<main>
+<header class="doc-header"><span class="doc-tag">PRD · SaaS</span><h1>GeoFace SaaS — 桌面 GEO 优化平台合并需求文档</h1><p>v1.0 · 2026-12-29</p>
+<p style="font-size:13.5px;color:var(--muted)">合并自 GeoFace PRD v1.1（桌面端 GEO 优化平台）与 GeoLook V3.4（SaaS 管理后台 + 余额制 + 软文渠道）。技术冲突以 GeoFace 文档为准；管理后台仅管理员有权限且唯一；客户权限仅限于客户端。</p>
+<div class="meta-row"><span>形态：SaaS 单运营方 · 多用户</span><span>用户端：Electron 桌面 GUI</span><span>管理端：独立 Web 后台</span><span>数据库：云端 PG + 本地 SQLite</span></div></header>
+
+<!-- ===== 第 1 章 ===== -->
+<section id="s1"><h2>1. 产品定位与目标用户</h2>
+<p><strong>GeoFace SaaS</strong> 是本地运行的桌面端 GEO 实施与验证工具，配套独立云端管理后台的 SaaS 平台：测量 AI 引擎是否提及、引用品牌，找出原因，跟踪整改是否见效；同时提供订阅制 SaaS 服务、软文发布渠道与余额管理。</p>
+<div class="callout callout-danger"><strong>核心裁定</strong>：本产品为<strong>有独立云服务管理后台的桌面 SaaS 应用</strong>。管理后台仅平台管理员有权限且唯一；客户（普通用户）的权限仅限于桌面客户端。两类入口严格隔离，客户端不含任何管理功能入口。</div>
+<div class="table-wrap"><table><thead><tr><th>项目</th><th>内容</th></tr></thead><tbody>
+<tr><td>目标用户</td><td>为 1–10 个品牌做 GEO 的个人顾问或小团队实施人员，不要求会用命令行</td></tr>
+<tr><td>首要市场</td><td>中文引擎优先，海外引擎其次</td></tr>
+<tr><td>平台形态</td><td>SaaS 单运营方多用户；用户端 = Electron 桌面 GUI；管理端 = 独立 Web 后台</td></tr>
+<tr><td>核心原则</td><td>官方联网 API 为主，人工导入为辅；API 与网页结果分账；没测到的数据显示"未测量"，不补数</td></tr>
+<tr><td>资金模型</td><td>100% 平台余额制；订阅续费、软文订单均扣平台余额；用户向管理方支付</td></tr>
+<tr><td>大模型</td><td>BYOK；用户自己的引擎 API Key 在客户端本地可配置、可修改、可测试连接；Key 只存本地，永不上传云端</td></tr>
+<tr><td>与原 GeoLook 差异</td><td>客户端技术栈以 GeoFace 为准（Electron + React + TS），非 PySide6</td></tr>
+</tbody></table></div>
+<div class="flow-box">项目与事实库建档 → 题库与扩词 → 分层重复采样 → 解析与人工纠偏 → 指标聚合 → 四层站点诊断 → 工单与复测 → 对比与交付导出&nbsp;&nbsp;|&nbsp;&nbsp;登录/注册 → 订阅/充值 → 软文下单 → 余额管理 → 发票/退款</div>
+<div class="callout callout-warn"><strong>待确认的假设</strong>：以下定位是建议值，请按实际情况修改。目标用户与首批引擎是否按本文建议，尚未最终确认。</div></section>
+
+<!-- ===== 第 2 章 ===== -->
+<section id="s2"><h2>2. 总体架构</h2>
+<pre>┌──────────────────── 用户端：Electron 桌面 GUI 应用 ────────────────────────┐
+│ 登录/注册/设备 │ 工作台（权益+余额缓存）                                    │
+│ 本地 GEO 引擎：项目与事实库、题库、采样中心、样本纠偏、诊断、工单、报告     │
+│ 云端服务：充值二维码、订阅续费、软文下单、余额/订单/发票/退款查看           │
+│ 模型 BYOK 配置与本地调用（safeStorage 存 Key，直连引擎服务商）              │
+│ 本地 SQLite：GEO 业务数据（项目/样本/诊断）+ 只读缓存（余额/订阅/订单）    │
+│ 网络层：HTTPS + JWT Bearer，Worker 线程不阻塞 UI                            │
+└───────────────────────────────┬──────────────────────────────────────────────┘
+                                │ HTTPS /v1/*（用户接口）
+                                ▼
+┌──────────────── 平台云端：业务 API + 管理员 Web 后台 ────────────────────┐
+│ 用户 API：auth / device / trial / entitlement / wallet / topup /          │
+│           subscription / purchase / service / invoice / refund           │
+│ 管理 API：/admin/api/*（管理员会话 + TOTP + 审计）                        │
+│ 管理 Web：Jinja2 + HTMX 页面（用户/设备/试用/套餐/充值/流水/退款/发票/    │
+│           对账/利润/Goodimg 渠道/服务订单/系统配置/审计）                  │
+│ 支付网关：微信 Native APIv3 / 支付宝当面付 RSA2（管理方商户号）            │
+│ Goodimg 代理：Token 加密托管、提交/查询代理、双价格快照                    │
+└───────────────────────────────┬──────────────────────────────────────────┘
+                                ▼
+┌──────────────── 数据层 ────────────────────────────────────────────────┐
+│ 云端 PostgreSQL（独立库，禁止共享库）                                     │
+│   平台管理库：管理员、系统配置、审计、全局套餐模板                        │
+│   租户库 A / B / ...：账号、设备、余额、账本、订阅、订单、发票、退款       │
+│ 桌面端 SQLite                                                             │
+│   GEO 业务库：项目、事实库、题库、采样、样本、诊断、工单（版本化迁移）    │
+│   只读缓存：余额/订阅/订单快照（带 synced_at，离线可读）                   │
+│ 备份：云端每日 pg_dump -Fc + GPG + 异地；本地 SQLite 迁移前自动备份       │
+└──────────────────────────────────────────────────────────────────────────┘</pre>
+<div class="callout"><strong>架构说明</strong>：用户端需要本地 GEO 引擎、项目文件、模型 BYOK 与离线能力，Electron 桌面最合适；管理端需要多用户管理、表格筛选、审批与审计，Web 后台更适合平台运营方在任何机器上运维，且不随客户端分发。</div></section>
+
+<!-- ===== 第 3 章 ===== -->
+<section id="s3"><h2>3. 两类身份与权限边界</h2>
+<p>本平台只存在两类身份，<strong>不做多角色矩阵、不做子账号、不做管理员子角色</strong>。管理员为单人且唯一，敏感操作采用"单人双重校验"。</p>
+<div class="table-wrap"><table><thead><tr><th>身份</th><th>入口</th><th>权限范围</th></tr></thead><tbody>
+<tr><td>普通用户</td><td>Electron 桌面客户端</td><td>本人账号、本人设备、本人余额、本人订单、本人发票/退款申请、本人本地项目、本人本地 GEO 数据、本人引擎/模型 Key</td></tr>
+<tr><td>平台管理员（唯一）</td><td>独立 Web 管理后台</td><td>多用户管理、设备、试用、套餐、充值、账本、退款、发票、对账、利润、Goodimg 渠道、服务订单、系统配置、审计</td></tr>
+</tbody></table></div>
+<h3>3.1 资源可见性边界</h3>
+<div class="table-wrap"><table><thead><tr><th>资源</th><th>桌面客户端</th><th>管理后台</th></tr></thead><tbody>
+<tr><td>本人账号/设备</td><td><span class="badge bg-green">可读可改</span></td><td>可管理全部用户</td></tr>
+<tr><td>本人余额/账本流水</td><td><span class="badge bg-green">可读</span></td><td>可读全部、可调账</td></tr>
+<tr><td>本人订阅</td><td><span class="badge bg-green">可读、可续费</span></td><td>可读全部、可调套餐</td></tr>
+<tr><td>本人软文订单</td><td><span class="badge bg-green">可下单、可提交素材、可看客户价与状态</span></td><td>可读全部、可见协议价与利润、可审批/交付</td></tr>
+<tr><td>本人发票/退款申请</td><td><span class="badge bg-green">可申请、可查看状态</span></td><td>可审批、开具、红冲</td></tr>
+<tr><td>本人引擎/模型 API Key</td><td><span class="badge bg-green">可配置、可修改、可测试连接</span></td><td><span class="badge bg-amber">不可见</span>（只存用户本地）</td></tr>
+<tr><td>平台 Goodimg Token</td><td><span class="badge bg-red">不可见、不可改</span></td><td><span class="badge bg-green">可配置（掩码显示）</span></td></tr>
+<tr><td>协议价 / 利润</td><td><span class="badge bg-red">不可见</span></td><td><span class="badge bg-green">可见、可配置</span></td></tr>
+<tr><td>全局系统配置/审计</td><td><span class="badge bg-red">不可见</span></td><td><span class="badge bg-green">可见、可改</span></td></tr>
+<tr><td>GEO 业务数据（项目/样本/诊断）</td><td><span class="badge bg-green">可读可改（本地 SQLite）</span></td><td><span class="badge bg-red">不可见</span>（不存云端）</td></tr>
+</tbody></table></div>
+<div class="callout callout-danger"><strong>硬边界</strong>：客户端不出现平台管理入口、平台协议价、平台利润、平台级 Goodimg Token、全局系统配置；但<strong>用户自己的引擎/大模型 API Key 必须在客户端可配置、可修改、可测试连接</strong>，只存本地，永不上传云端。两类 Token 严格区分，不得混淆。</div></section>
+
+<!-- ===== 第 4 章 ===== -->
+<section id="s4"><h2>4. 技术栈</h2>
+<div class="table-wrap"><table><thead><tr><th>层级</th><th>选型</th><th>来源</th><th>注意事项</th></tr></thead><tbody>
+<tr><td>桌面壳与界面</td><td>Electron + React + TypeScript + Vite + Tailwind CSS</td><td>GeoFace</td><td>Windows 10+ 优先，其次 macOS</td></tr>
+<tr><td>图表</td><td>ECharts</td><td>GeoFace</td><td>趋势、提及分布、竞品对比、引用域名占比</td></tr>
+<tr><td>桌面端本地数据库</td><td>SQLite + 版本化迁移</td><td>GeoFace</td><td>GEO 业务数据；迁移前自动备份数据库文件</td></tr>
+<tr><td>抓取与解析</td><td>fetch / undici + Cheerio</td><td>GeoFace</td><td>不执行 JavaScript；纯前端渲染页面标记为"静态内容不可读"</td></tr>
+<tr><td>凭据存储</td><td>Electron safeStorage</td><td>GeoFace</td><td>引擎/模型 API Key 加密存储本地；Linux 无钥匙串时保护强度下降，需提示用户</td></tr>
+<tr><td>网络代理</td><td>HTTP / SOCKS5</td><td>GeoFace</td><td>SOCKS5 与所选请求库的兼容性需在开工首周验证</td></tr>
+<tr><td>打包</td><td>electron-builder</td><td>GeoFace</td><td>输出安装包</td></tr>
+<tr><td>云端 API</td><td>FastAPI（Python）</td><td>GeoLook</td><td>用户 API + 管理 API 统一服务</td></tr>
+<tr><td>管理后台 Web</td><td>Jinja2 + HTMX + 零外链 CSS</td><td>GeoLook</td><td>成熟、轻量、适合 10 用户规模；仅管理员访问</td></tr>
+<tr><td>云端数据库</td><td>PostgreSQL 14+，租户独立库</td><td>GeoLook</td><td>禁止共享库；账本不可变、守恒校验</td></tr>
+<tr><td>身份认证</td><td>JWT Bearer（用户）+ 管理员会话 + TOTP MFA（管理员）</td><td>GeoLook</td><td>密码 Argon2id 哈希</td></tr>
+<tr><td>支付</td><td>微信 Native APIv3 / 支付宝当面付 RSA2</td><td>GeoLook</td><td>单一管理方商户号；仅用于余额充值</td></tr>
+<tr><td>部署</td><td>Nginx + systemd + pg_dump/GPG/rclone</td><td>GeoLook</td><td>Ubuntu 2C2G 起步；ICP 备案 HTTPS 域名</td></tr>
+</tbody></table></div>
+<div class="callout callout-warn"><strong>冲突解决说明</strong>：GeoLook 原方案客户端为 PySide6 + keyring，已按用户裁定替换为 GeoFace 的 Electron + React + TS + safeStorage 方案。云端管理后台部分 GeoFace 无对应方案，沿用 GeoLook 的 FastAPI + Jinja2 + HTMX。</div></section>
+
+<!-- ===== 第 5 章 ===== -->
+<section id="s5"><h2>5. 范围与分期</h2>
+<div class="grid-2"><div class="card in-scope"><h3>纳入范围</h3><ul>
+<li>单机多项目、归档导入导出与备份</li>
+<li>API 与网页双账本采样</li>
+<li>样本解析、人工纠偏、审计留痕</li>
+<li>四层站点诊断、工单、复测</li>
+<li>llms.txt / JSON-LD / 内容草稿生成</li>
+<li>CSV / Markdown / HTML / PDF 导出</li>
+<li>SaaS 订阅、平台余额、充值、退款</li>
+<li>软文服务与 Goodimg 渠道（双价格利润）</li>
+<li>大模型 BYOK（客户端本地配置 Key）</li>
+<li>独立管理后台（管理员专属）</li>
+</ul></div>
+<div class="card out-scope"><h3>明确排除</h3><ul>
+<li>验证码破解、IP 池、指纹伪造、无人值守刷网页</li>
+<li>模拟登录或逆向接口自动发帖</li>
+<li>多用户权限矩阵、管理员子角色、客户企业管理员后台</li>
+<li>排名担保、未采样数据补全</li>
+<li>法律或合规裁定</li>
+<li>云端触碰用户模型 prompt/response 数据</li>
+<li>电子发票 API 自动开票（保留占位，当前人工）</li>
+</ul></div></div>
+<div class="table-wrap"><table><thead><tr><th>阶段</th><th>内容</th></tr></thead><tbody>
+<tr><td>MVP</td><td>项目与事实库、题库（手工 + CSV 导入）、2 个 API 引擎重复采样、解析与纠偏、核心指标、CSV 导出；SaaS 基础：注册登录、设备绑定、30 天试用、余额充值（微信/支付宝）、月订阅</td></tr>
+<tr><td>V1</td><td>更多引擎、人工粘贴/批量导入网页样本、扩词、四层诊断、工单与复测、多轮对比、定时任务、报告与归档；软文服务与 Goodimg 渠道、发票/退款流程、管理后台完整模块</td></tr>
+<tr><td>V2（可选）</td><td>受控内嵌网页采样、Webhook 与官方 API 草稿投递、归因脚本模板；电子发票 API 接入</td></tr>
+</tbody></table></div></section>
+
+<!-- ===== 第 6 章 ===== -->
+<section id="s6"><h2>6. 引擎支持清单</h2>
+<div class="table-wrap"><table><thead><tr><th>引擎</th><th>市场</th><th>联网开启方式</th><th>引用返回</th><th>阶段</th></tr></thead><tbody>
+<tr><td>DeepSeek</td><td>CN</td><td>工具 <code>deepseek_web_search</code>，模型 <code>deepseek-flash</code></td><td>带来源引用；字段结构待实测</td><td>MVP</td></tr>
+<tr><td>通义千问（百炼）</td><td>CN</td><td>Responses 的 <code>web_search</code>，或 <code>enable_search</code></td><td>因接口协议而异，须实测选定</td><td>MVP</td></tr>
+<tr><td>豆包（火山方舟）</td><td>CN</td><td>Responses API 的 Web Search 工具</td><td>待实测</td><td>V1</td></tr>
+<tr><td>Kimi</td><td>CN</td><td>Responses 的 <code>web_search</code>；旧 <code>$web_search</code> 勿用</td><td>待实测</td><td>V1</td></tr>
+<tr><td>OpenAI</td><td>GLOBAL</td><td>Responses 的 <code>web_search</code></td><td><code>url_citation</code></td><td>V1</td></tr>
+<tr><td>Gemini</td><td>GLOBAL</td><td>Grounding with Google Search</td><td>行内引用；链接是否为跳转地址待实测</td><td>V1</td></tr>
+<tr><td>Perplexity</td><td>GLOBAL</td><td>Agent API（旧 Sonar Chat Completions 已停止支持）</td><td><code>search_results</code></td><td>V1</td></tr>
+</tbody></table></div>
+<div class="note">以上依据 2026-12-29 检索到的公开资料，接口变化快，开发前逐个实测。API 回答不等于对应 App 或网页版的回答。单价在客户端引擎配置中录入，不写死在代码里。</div>
+<p style="font-size:13px">参考文档：<a href="https://api-docs.deepseek.com/zh-cn/guides/web_tools.md">DeepSeek</a> · <a href="https://help.aliyun.com/zh/model-studio/web-search">阿里云百炼</a> · <a href="https://www.volcengine.com/docs/82379/1956278">火山方舟</a> · <a href="https://platform.kimi.com/docs/guide/use-web-search">Kimi</a> · <a href="https://developers.openai.com/zh-Hans/api/docs/guides/tools-web-search">OpenAI</a> · <a href="https://ai.google.dev/gemini-api/docs/google-search">Gemini</a> · <a href="https://docs.perplexity.ai">Perplexity</a></p>
+<p>每个引擎实现为独立适配器，统一输出：回答文本、引用列表、<code>search_triggered</code>（true / false / unknown）、模型版本、Token、搜索次数、耗时、原始响应。</p>
+<div class="callout callout-ok"><strong>BYOK 统一</strong>：引擎 API Key 属用户个人配置，在客户端"引擎配置"页录入，通过 Electron safeStorage 加密存储本地，永不上传云端。客户端本地发起采样请求，直连引擎服务商。云端不触碰 prompt/response，不统计 token。采样费用由用户与引擎服务商直接结算，不扣平台余额。</div></section>
+
+<!-- ===== 第 7 章 ===== -->
+<section id="s7"><h2>7. 数据库设计</h2>
+<h3>7.1 双库职责分离</h3>
+<div class="callout"><strong>核心策略</strong>：GEO 业务数据量大且需离线操作（验收标准要求断网可用），存桌面端本地 SQLite；SaaS 资金/账本数据需云端权威且不可变（验收标准要求账本守恒），存云端 PostgreSQL 独立库。两者职责清晰，互不干扰。</div>
+<div class="table-wrap"><table><thead><tr><th>数据类别</th><th>存储</th><th>关键约束</th></tr></thead><tbody>
+<tr><td>SaaS 业务数据（用户/设备/余额/账本/订阅/充值/软文订单/发票/退款/审计）</td><td>云端 PostgreSQL，租户独立库</td><td>禁止共享库；账本不可变、守恒校验；金额 BIGINT 存分</td></tr>
+<tr><td>GEO 业务数据（项目/品牌事实库/题库/采样轮次/样本/解析/诊断/工单/对比）</td><td>桌面端本地 SQLite + 版本化迁移</td><td>10 万样本下筛选 &lt; 2 秒；迁移前自动备份；离线可操作</td></tr>
+<tr><td>桌面端只读缓存（余额/订阅/订单快照）</td><td>桌面端 SQLite（与 GEO 业务库分离或同库不同表）</td><td>带 <code>synced_at</code>；离线只读并标注可能过期；不得作为扣款依据</td></tr>
+</tbody></table></div>
+<h3>7.2 云端 PostgreSQL 隔离策略</h3>
+<ul>
+<li><strong>禁止共享库</strong>：每个客户/租户使用独立 PostgreSQL 数据库；平台管理库独立；账本不跨库共享。</li>
+<li>当前 10 用户规模：单 PostgreSQL 实例多数据库（<code>geoface_admin</code>、<code>geoface_tenant_001</code> ...）；连接池按库隔离。</li>
+<li>后续扩容：按阈值迁移到独立实例或独立集群；迁移以库为单位，不合并账本。</li>
+<li>管理库保存：管理员账号、全局套餐模板、系统配置、全局审计、平台级 Goodimg Token 密文。</li>
+<li>租户库保存：该客户账号、设备、余额、账本、订阅、订单、发票、退款。</li>
+</ul>
+<h3>7.3 本地 SQLite GEO 业务库</h3>
+<ul>
+<li>数据库文件：<code>%LOCALAPPDATA%\GeoFace\geoface.db</code>（GEO 业务数据）</li>
+<li>缓存文件：<code>%LOCALAPPDATA%\GeoFace\cache.db</code>（SaaS 只读缓存，带 <code>synced_at</code>）</li>
+<li>迁移前自动备份数据库文件到 <code>%LOCALAPPDATA%\GeoFace\backups\</code></li>
+<li>归档包含版本号与校验值；不含凭据，导入后重新录入 Key</li>
+</ul>
+<h3>7.4 关键 DDL 骨架（云端租户库 — 账本）</h3>
+<pre>CREATE TABLE wallet_accounts (
+  user_id BIGINT PRIMARY KEY REFERENCES users(id),
+  balance_cents BIGINT NOT NULL DEFAULT 0 CHECK (balance_cents &gt;= 0),
+  version INT NOT NULL DEFAULT 0,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE wallet_ledger (
+  id BIGSERIAL PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES users(id),
+  entry_type VARCHAR(32) NOT NULL CHECK (entry_type IN
+    ('topup','subscription_charge','service_charge',
+     'refund_credit','refund_debit','admin_adjust')),
+  amount_cents BIGINT NOT NULL CHECK (amount_cents &lt;&gt; 0),
+  balance_before_cents BIGINT NOT NULL CHECK (balance_before_cents &gt;= 0),
+  balance_after_cents BIGINT NOT NULL CHECK (balance_after_cents &gt;= 0),
+  idempotency_key TEXT NOT NULL UNIQUE,
+  ref_type VARCHAR(32), ref_no VARCHAR(128), memo TEXT,
+  created_by BIGINT REFERENCES users(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TRIGGER trg_ledger_immutable BEFORE UPDATE OR DELETE ON wallet_ledger
+FOR EACH ROW EXECUTE FUNCTION forbid_mutation();</pre>
+<h3>7.5 守恒校验 SQL</h3>
+<pre>-- 守恒校验：应为 0
+SELECT (SELECT COALESCE(SUM(balance_cents),0) FROM wallet_accounts)
+     - (SELECT COALESCE(SUM(amount_cents),0) FROM wallet_ledger);
+-- 负余额账户数：应为 0
+SELECT COUNT(*) FROM wallet_accounts WHERE balance_cents &lt; 0;</pre></section>
+
+<!-- ===== 第 8 章 ===== -->
+<section id="s8"><h2>8. 功能模块与业务规则</h2>
+
+<h3>8.1 项目、品牌事实库与安全</h3>
+<ul>
+<li>项目：品牌名、别名、排除词、竞品及其别名、自有域名（可多个）、市场（CN / GLOBAL / BOTH）、重复次数、预算上限</li>
+<li>事实库：参数、定价、定位、对比口径、FAQ、信源链接；每条带版本号与更新时间，是资产生成的唯一事实来源</li>
+<li>引擎/模型 API Key 加密存储（Electron safeStorage）；日志、导出、归档包均不含 Key、Token、Cookie、Authorization</li>
+</ul>
+
+<h3>8.2 题库与扩词</h3>
+<ul>
+<li>字段：问题、业务分类、意图（buyer / educate / probe）、市场、关联竞品、启用状态、版本</li>
+<li>扩词来源为公开搜索下拉建议，候选须人工勾选后入库；来源不可用时不影响其他功能</li>
+<li>每轮开始时冻结题库快照；修改问题文本视为新版本，不与旧版本直接对比</li>
+</ul>
+
+<h3>8.3 采样中心</h3>
+<ul>
+<li>账本 <code>channel_ledger</code>：<code>api</code> / <code>web</code>；采集方式 <code>collection_method</code>：<code>api</code> / <code>manual</code> / <code>embedded</code>。两个账本永远分栏展示，不合并算分</li>
+<li>幂等键：<code>(project_id, round_id, question_id, engine_id, channel_ledger, repeat_index)</code></li>
+<li>每题每引擎默认重复 3 次（可配 1–10），开跑前显示请求数与预估费用</li>
+<li>并发上限、超时、指数退避（默认最多 3 次）、单轮预算熔断；熔断后剩余任务保持 pending</li>
+<li>超时、429、5xx、空响应落库为 failed；正文成功但引用解析不全为 partial</li>
+<li>人工导入须记录引擎、提问时间、问题、回答文本、链接，以及是否登录、是否开启联网</li>
+<li>采样请求由客户端本地发起，直连引擎服务商（BYOK）；费用由用户与引擎服务商直接结算，不扣平台余额</li>
+</ul>
+
+<h3>8.4 解析与人工纠偏</h3>
+<ul>
+<li>品牌匹配：名称与别名，忽略大小写与全半角，长词优先，命中排除词则不计；过短或歧义别名标记待复核</li>
+<li>引用分类：自有域名 / 第三方权威、评测、榜单（按可编辑的域名清单）/ 其他；纯文本提及单独统计</li>
+<li>排名：目标品牌与已登记竞品按首次出现顺序编号，仅代表出现顺序，不代表推荐名次</li>
+<li>可纠偏项：是否提及、排名、疑似负面、引用归属；记录旧值、新值、原因、时间，保存后即时重算；原始响应只读</li>
+</ul>
+
+<h3>8.5 四层站点诊断</h3>
+<p>按依赖顺序执行，上层失败时提示下层结果可能无效。限制超时、重定向次数与响应体大小；只抓取项目登记的域名。</p>
+<div class="table-wrap"><table><thead><tr><th>层</th><th>检查项</th><th>权重</th></tr></thead><tbody>
+<tr><td>访问层</td><td>robots.txt 规则、AI 爬虫 UA 探测、状态码、X-Robots-Tag / noindex</td><td>高</td></tr>
+<tr><td>访问层</td><td>llms.txt 可达性与链接</td><td>低（主流引擎是否采用缺少依据）</td></tr>
+<tr><td>定向层</td><td>sitemap、hreflang、canonical</td><td>中</td></tr>
+<tr><td>理解层</td><td>JSON-LD、标题层级、作者与机构实体字段</td><td>中</td></tr>
+<tr><td>可引层</td><td>段落长度、可独立摘录的结论段占比、重复段落比例、待改写清单</td><td>启发式，仅供参考</td></tr>
+</tbody></table></div>
+<p>UA 探测从本机发出，无法复现按 IP 识别的 WAF 规则，报告中须注明。</p>
+
+<h3>8.6 工单与资产生成</h3>
+<ul>
+<li>字段：理由、负责人、工作量、风险（low / observe / high）、关联问题与页面、基线/当前/目标值</li>
+<li>验收标准分两类：<strong>技术类</strong>（可直接复查）与<strong>指标类</strong>（靠复测轮次）</li>
+<li>生成 llms.txt、JSON-LD、FAQ 与对比稿草案；校验缺来源、绝对化表述、与事实库冲突</li>
+<li>任何对外投递须人工逐条确认</li>
+</ul>
+
+<h3>8.7 对比、归因与导出</h3>
+<ul>
+<li>按市场、账本、引擎切换，查看问题级与工单级前后变化，可下钻原始样本</li>
+<li>归因模板（V2）：GA4 AI 来源渠道分组与服务端日志统计脚本</li>
+<li>导出 CSV / Markdown / HTML / PDF，导出前可勾选脱敏；报告注明样本量、引擎、模型版本、采样时间</li>
+</ul>
+
+<h3>8.8 用户账号、设备与试用</h3>
+<ul>
+<li>所有操作必须登录；离线只读缓存并标注可能过期；商业操作不可用</li>
+<li>单设备单用户；不做子账号；试用按设备指纹唯一</li>
+<li>新用户首次绑定设备可激活 30 天免费试用（<code>trial_days</code> 可调）；<code>trial_grants.fingerprint_hash UNIQUE</code> 防并发重领；换机/异常进管理后台 <code>pending_review</code> 人工审批</li>
+<li>权益判定单一真源：有效 <code>subscriptions</code> + 有效 <code>trial_grants</code>；客户端只缓存展示，不伪造到期</li>
+</ul>
+
+<h3>8.9 平台余额与不可变账本</h3>
+<p>全平台只允许存在<strong>唯一资金账本</strong> <code>wallet_ledger</code>，金额一律 <code>BIGINT</code> 存分，禁止 <code>float/double</code>；账本只增不删；任何余额变更必须经账本，禁止直接改 <code>wallet_accounts.balance_cents</code>。</p>
+<div class="table-wrap"><table><thead><tr><th>entry_type</th><th>方向</th><th>触发</th><th>幂等键</th></tr></thead><tbody>
+<tr><td><code>topup</code></td><td>+</td><td>充值到账</td><td><code>topup:{channel}:{provider_trade_no}</code></td></tr>
+<tr><td><code>subscription_charge</code></td><td>-</td><td>手动续费订阅</td><td><code>Idempotency-Key</code> / <code>sub:{sub_no}</code></td></tr>
+<tr><td><code>service_charge</code></td><td>-</td><td>软文下单扣客户价</td><td><code>Idempotency-Key</code> / <code>svc:{order_no}</code></td></tr>
+<tr><td><code>refund_credit</code></td><td>+</td><td>服务退款退回余额</td><td><code>rf_svc:{refund_no}</code></td></tr>
+<tr><td><code>refund_debit</code></td><td>-</td><td>充值原路退款前扣余额</td><td><code>rf_tp:{refund_no}</code></td></tr>
+<tr><td><code>admin_adjust</code></td><td>±</td><td>管理员调账（需原因+二次确认+审计）</td><td><code>adj:{user_id}:{random_hex}</code></td></tr>
+</tbody></table></div>
+<p class="note" style="font-size:13px">默认充值档位 <code>[200000, 500000, 1000000]</code>（¥2,000 / ¥5,000 / ¥10,000），单笔上下限 100 分 / 5,000,000 分，均可在管理后台动态维护。</p>
+
+<h3>8.10 订阅与免费试用</h3>
+<ul>
+<li>套餐：<code>sub_monthly</code> ¥10/30 天、<code>sub_quarterly</code> ¥28/90 天、<code>sub_yearly</code> ¥99/365 天（可调价）</li>
+<li>仅手动续费，扣平台余额；有效订阅从原 <code>expires_at</code> 顺延；无有效订阅从扣款成功 <code>NOW()</code> 起算；到期即停无宽限期</li>
+<li>续费在云端同一事务完成扣款、写账本、写订阅；余额不足返回 <code>40201</code>，客户端引导充值</li>
+</ul>
+
+<h3>8.11 软文服务与 Goodimg 双价格利润</h3>
+<p>Goodimg 是平台管理方采购的第三方软文履约渠道；用户向管理方支付客户价，管理方与 Goodimg 按协议价结算。云端服务订单同时记录<strong>客户价</strong>与<strong>协议价</strong>，管理后台展示<strong>利润 = 客户价 − 协议价</strong>；客户端只见客户价与本人订单状态。</p>
+<div class="flow-box">客户下单（客户价）→ 扣平台余额 → 管理员/系统提交 Goodimg（协议价结算）→ 轮询/同步 Goodimg 状态 → 回填 http/https 链接 → 管理端核算利润</div>
+<div class="table-wrap"><table><thead><tr><th>字段</th><th>含义</th><th>可见范围</th></tr></thead><tbody>
+<tr><td><code>customer_price_cents</code></td><td>客户价</td><td>客户端可见、管理端可见</td></tr>
+<tr><td><code>protocol_price_cents</code></td><td>协议价</td><td><span class="badge bg-red">仅管理端</span></td></tr>
+<tr><td><code>gross_margin_cents</code></td><td>利润</td><td><span class="badge bg-red">仅管理端</span></td></tr>
+</tbody></table></div>
+<ul>
+<li>软文正文由用户本地保存；提交时正文直传 Goodimg（或经云端代理只转发必要字段）；云端不保存正文全文</li>
+<li><code>published_url</code> 强制 <code>http/https</code>，云端 CHECK + 客户端校验双层</li>
+<li>Goodimg Token 为平台级，仅管理员 Web 后台配置，云端加密存储，客户端不可见、不可改</li>
+<li>订单状态：<code>draft → queued → in_review → published</code>；<code>rejected / refunded / cancelled</code></li>
+</ul>
+
+<h3>8.12 大模型 BYOK 边界</h3>
+<div class="table-wrap"><table><thead><tr><th>项</th><th>冻结口径</th></tr></thead><tbody>
+<tr><td>调用位置</td><td>客户端桌面本地发起，直连引擎服务商</td></tr>
+<tr><td>用户配置项</td><td>Base URL、模型名、API Key、温度、max_tokens、可选代理；客户端可配置、可修改、可测试连接</td></tr>
+<tr><td>Key 存储</td><td>Electron safeStorage 加密存储本地；永不上传云端</td></tr>
+<tr><td>平台默认 Key</td><td>不提供；用户必须自己填写</td></tr>
+<tr><td>云端数据</td><td>不触碰 prompt/response，不统计 token</td></tr>
+<tr><td>费用</td><td>用户与引擎服务商直接结算；平台订阅费与软文费不包含模型费用</td></tr>
+<tr><td>与平台 Token 区分</td><td>用户模型 Key 属用户个人，客户端可改；平台 Goodimg Token 属平台，客户端不可见</td></tr>
+</tbody></table></div>
+<div class="callout callout-ok"><strong>客户端模型配置页必须存在</strong>：这是用户自己的渠道参数，不是平台管理功能；不得以"客户端不出现 Token"为由移除。</div>
+<div class="callout callout-warn"><strong>采样预算与平台余额分离</strong>：GeoFace 的"单轮预算熔断"基于引擎 API 费用预估（用户与引擎服务商直接结算，BYOK）；GeoLook 的"平台余额"用于订阅与软文服务。两者分离：采样费用不扣平台余额，平台余额只管 SaaS 订阅与软文。</div></section>
+
+<!-- ===== 第 9 章 ===== -->
+<section id="s9"><h2>9. 指标口径</h2>
+<p><strong>有效样本</strong>：状态为 completed 或 partial 且回答非空；API 账本还要求 <code>search_triggered</code> 不为 false。未联网样本单独列出；unknown 计入并加标注。</p>
+<div class="table-wrap"><table><thead><tr><th>指标</th><th>公式</th><th>说明</th></tr></thead><tbody>
+<tr><td>有效提及率</td><td>提及目标品牌的有效样本数 ÷ 有效样本数</td><td>人工纠偏值优先</td></tr>
+<tr><td>失败率</td><td>failed 样本数 ÷ 已执行样本数</td><td>不进入提及率分母</td></tr>
+<tr><td>平均出现顺位</td><td>提及样本的顺位之和 ÷ 提及样本数</td><td>未提及不计为 0</td></tr>
+<tr><td>自有引用占比</td><td>自有域名引用数 ÷ 引用总数</td><td>只用 completed 样本；同一样本同一 URL 计一次</td></tr>
+<tr><td>引用覆盖率</td><td>含自有域名引用的样本数 ÷ completed 样本数</td><td></td></tr>
+</tbody></table></div>
+<ul>
+<li>分母为 0 显示"未测量"；有效样本少于 10 显示"样本不足"</li>
+<li>汇总先按"问题 × 引擎"计算，再取平均，避免失败多的题被低估权重</li>
+</ul>
+<h3>问题级诊断</h3>
+<p>按"问题 × 引擎 × 账本"判定，至少 3 个有效样本，从上到下命中即停。阈值可在项目设置中修改。</p>
+<div class="table-wrap"><table><thead><tr><th>类型</th><th>默认条件</th></tr></thead><tbody>
+<tr><td>suspected_negative</td><td>任一样本被规则词或人工标记；仅为复核线索</td></tr>
+<tr><td>competitor_dominated</td><td>目标提及率 &lt; 1/3，且任一竞品提及率 ≥ 2/3</td></tr>
+<tr><td>absent</td><td>目标提及次数为 0</td></tr>
+<tr><td>low_ranked</td><td>有提及且平均出现顺位 &gt; 3</td></tr>
+<tr><td>healthy</td><td>以上均不满足</td></tr>
+</tbody></table></div>
+<h3>趋势判定</h3>
+<ul>
+<li>可比条件：题库快照、引擎、账本、重复次数相同；模型版本变化时标注"模型已变更"，重新建立基线</li>
+<li>两个对比轮次的汇总有效样本均不少于 30</li>
+<li>相对基线变化 ≥ 10 个百分点记为"观察到变化"；连续两轮同向才记为"上升"或"下降"</li>
+<li>趋势只说明相关变化，不证明由某项整改引起</li>
+</ul></section>
+
+<!-- ===== 第 10 章 ===== -->
+<section id="s10"><h2>10. 核心状态机</h2>
+<h3>10.1 采样任务</h3>
+<div class="state-block">pending → running | cancelled
+running → completed | partial | failed | cancelled
+running → paused_manual        （仅内嵌网页：验证码、登录失效、限流）
+paused_manual → pending | cancelled
+failed | partial → pending      （手动重跑或断点续跑）
+running → pending               （启动时发现上次异常退出的任务）
+completed、cancelled 为终态</div>
+<ul>
+<li>自动重试期间保持 running，每次请求记入 <code>sampling_attempts</code></li>
+<li>重跑沿用同一幂等键，保留历次尝试；有人工纠偏的样本重跑前须确认</li>
+<li>崩溃时请求可能已计费（BYOK 直连引擎），恢复后提示用户</li>
+</ul>
+<h3>10.2 GEO 工单</h3>
+<div class="state-block">open → in_progress → pending_verify
+pending_verify → verified        （验收通过）
+pending_verify → in_progress     （验收不通过，记录原因）
+verified → reopened → in_progress
+open | in_progress | pending_verify | reopened → cancelled （须填原因）
+cancelled → open                 （手动恢复）</div>
+<ul>
+<li>技术类工单：复查失败并再试一次仍失败，才重开</li>
+<li>指标类工单：连续两个可比轮次低于验收线才重开；样本不足时不改变状态</li>
+</ul>
+<h3>10.3 软文订单</h3>
+<div class="state-block">draft → queued → in_review → published
+in_review → rejected            （拒稿，记录原因）
+in_review → refunded            （退款退回余额）
+draft / queued → cancelled      （取消）
+rejected → queued               （管理员恢复重提）</div></section>
+
+<!-- ===== 第 11 章 ===== -->
+<section id="s11"><h2>11. 页面清单与界面草图</h2>
+<h3>11.1 桌面客户端页面清单</h3>
+<div class="table-wrap"><table><thead><tr><th>页面</th><th>联网</th><th>主要操作</th></tr></thead><tbody>
+<tr><td>登录/注册</td><td>是</td><td>邮箱密码、设备指纹上报、令牌刷新</td></tr>
+<tr><td>工作台</td><td>可选</td><td>权益状态、余额缓存、待办、最近活动、同步时间</td></tr>
+<tr><td>概览</td><td>否</td><td>看指标、趋势、问题清单</td></tr>
+<tr><td>项目与事实库</td><td>否</td><td>建项目、维护事实与别名</td></tr>
+<tr><td>题库</td><td>否</td><td>导入、编辑、审核扩词候选</td></tr>
+<tr><td>采样中心</td><td>本地直连</td><td>选引擎、看费用预估、启动/暂停/续跑、导入网页样本</td></tr>
+<tr><td>样本</td><td>否</td><td>筛选、查看原文、纠偏</td></tr>
+<tr><td>诊断</td><td>否</td><td>运行四层诊断、查看问题项</td></tr>
+<tr><td>工单</td><td>否</td><td>分配、流转、验收</td></tr>
+<tr><td>报告</td><td>否</td><td>选范围、脱敏、导出</td></tr>
+<tr><td>云端服务</td><td>是</td><td>试用激活、充值档位、套餐卡片、软文 SKU（只显示客户价）</td></tr>
+<tr><td>订阅</td><td>是</td><td>当前订阅、历史、手动续费（扣余额）</td></tr>
+<tr><td>软文服务</td><td>是</td><td>我的订单、客户价、状态、发布链接、提交素材；不显示协议价/利润</td></tr>
+<tr><td>余额</td><td>是/缓存</td><td>余额、流水快照、充值记录</td></tr>
+<tr><td>发票</td><td>是</td><td>可开票充值单、申请记录、红冲状态</td></tr>
+<tr><td>设置</td><td>否/可选</td><td>引擎与 Key（BYOK）、模型配置、代理、定时、备份、账号、设备信息、客户端版本</td></tr>
+</tbody></table></div>
+<div class="callout callout-danger"><strong>客户端禁止页面</strong>：不含任何管理员页面、协议价、利润、平台 Goodimg Token、全局系统配置入口。</div>
+
+<h3>11.2 概览页草图</h3>
+<div class="wire">┌──────────┬──────────────────────────────────────────────┐
+│ 工作台   │ 项目 ▾   轮次 ▾   账本:[API|网页]   引擎 ▾   │
+│ 概览     ├───────────┬───────────┬───────────┬──────────┤
+│ 项目     │ 有效提及率│ 引用占比  │ 平均顺位  │ 失败率   │
+│ 题库     ├───────────┴───────────┴───────────┴──────────┤
+│ 采样     │ 趋势折线图              │ 竞品对比柱状图     │
+│ 样本     ├─────────────────────────┴────────────────────┤
+│ 诊断     │ 问题清单：问题 | 引擎 | 诊断类型 | 样本数    │
+│ 工单     │                                  [生成工单]  │
+│ 报告     ├──────────────────────────────────────────────┤
+│ 云端服务 │ 余额: ¥xxx  订阅: 月套餐  到期: 2027-01-28    │
+│ 设置     │                          [充值] [续费]       │
+└──────────┴──────────────────────────────────────────────┘</div>
+
+<h3>11.3 样本纠偏页草图</h3>
+<div class="wire">┌────────────────────────────┬─────────────────────────┐
+│ 问题 / 引擎 / 第 2 次      │ 是否提及   [是 ▾]       │
+│                            │ 出现顺位   [ 3 ]        │
+│ 回答原文（高亮品牌与竞品） │ 疑似负面   [否 ▾]       │
+│                            │ 纠偏原因   [________]   │
+│ 引用列表（域名 / 分类）    │ [保存并重算] [下一条]   │
+└────────────────────────────┴─────────────────────────┘</div>
+
+<h3>11.4 模型配置页草图（BYOK）</h3>
+<div class="wire">┌──────────────────────────────────────────────────────┐
+│ 引擎配置                                              │
+│ ┌─ DeepSeek ─────────────────────────────────────┐   │
+│ │ Base URL    [https://api.deepseek.com        ] │   │
+│ │ 模型名      [deepseek-flash                  ] │   │
+│ │ API Key     [························    ] 🔒 │   │
+│ │ 温度        [0.7]  max_tokens [4096]           │   │
+│ │ 单价(输入)  [¥0.001/1K]  单价(搜索) [¥0.01/次] │   │
+│ │ [测试连接]  状态: ✓ 可用 (延迟 230ms)          │   │
+│ └────────────────────────────────────────────────┘   │
+│ ┌─ 通义千问 ─────────────────────────────────────┐   │
+│ │ Base URL    [______________________________  ] │   │
+│ │ ...                                            │   │
+│ └────────────────────────────────────────────────┘   │
+│ [保存全部]  Key 仅存本地 safeStorage，永不上传云端    │
+└──────────────────────────────────────────────────────┘</div></section>
+
+<!-- ===== 第 12 章 ===== -->
+<section id="s12"><h2>12. 云端 API 规范</h2>
+<h3>12.1 统一响应</h3>
+<pre>{"code":0,"message":"ok","data":{},"request_id":"req_xxx"}</pre>
+<p style="font-size:13px">错误码：<code>40001</code> 参数、<code>40101/40102</code> 令牌、<code>40301</code> 权限、<code>40201</code> 余额不足、<code>40901</code> 幂等/状态冲突、<code>42901</code> 限流、<code>50001</code> 内部错误。</p>
+
+<h3>12.2 用户端接口（<code>/v1/*</code>，Bearer 用户令牌）</h3>
+<div class="table-wrap"><table><thead><tr><th>方法与路径</th><th>说明</th></tr></thead><tbody>
+<tr><td><code>GET /healthz</code></td><td>存活探针</td></tr>
+<tr><td><code>GET /v1/client/meta</code></td><td>最低版本、公告、充值档位、试用天数</td></tr>
+<tr><td><code>POST /v1/auth/register|login|refresh|logout</code></td><td>身份与令牌</td></tr>
+<tr><td><code>POST /v1/devices/register</code></td><td>设备指纹上报</td></tr>
+<tr><td><code>POST /v1/trials/activate</code></td><td>试用激活/转人工审核</td></tr>
+<tr><td><code>GET /v1/account/entitlements</code></td><td>权益与余额摘要</td></tr>
+<tr><td><code>GET /v1/wallet</code> · <code>GET /v1/wallet/ledger</code></td><td>余额与流水快照</td></tr>
+<tr><td><code>POST /v1/topups</code> · <code>GET /v1/topups/{order_no}</code></td><td>充值预下单、查询到账</td></tr>
+<tr><td><code>GET /v1/subscription-plans</code></td><td>套餐报价</td></tr>
+<tr><td><code>POST /v1/subscriptions/renew</code></td><td>扣余额手动续费（Idempotency-Key）</td></tr>
+<tr><td><code>GET /v1/catalog</code></td><td>软文 SKU（仅客户价）</td></tr>
+<tr><td><code>POST /v1/purchases</code></td><td>扣余额下单（Idempotency-Key）</td></tr>
+<tr><td><code>GET /v1/services</code> · <code>POST /v1/services/{no}/submit</code></td><td>订单列表/提交素材</td></tr>
+<tr><td><code>POST /v1/services/{no}/fulfill-external</code></td><td>触发 Goodimg 提交（云端代理）</td></tr>
+<tr><td><code>POST /v1/services/{no}/sync-external</code></td><td>触发外部状态同步</td></tr>
+<tr><td><code>POST /v1/invoices/request</code> · <code>GET /v1/invoices</code></td><td>开票申请与状态</td></tr>
+<tr><td><code>POST /v1/refunds/request</code></td><td>退款申请</td></tr>
+<tr><td><code>POST /v1/webhooks/wechat|alipay</code></td><td>支付异步通知（官方验签）</td></tr>
+</tbody></table></div>
+<div class="callout callout-warn"><strong>注意</strong>：GEO 业务数据（项目/采样/样本/诊断/工单）全部在客户端本地 SQLite，不走云端 API。云端 API 只管 SaaS 业务（认证/权益/余额/订阅/软文/发票/退款）。</div>
+
+<h3>12.3 管理后台接口（<code>/admin/api/*</code>，管理员会话 + TOTP）</h3>
+<div class="table-wrap"><table><thead><tr><th>模块</th><th>能力</th></tr></thead><tbody>
+<tr><td>用户/设备/试用</td><td>列表、搜索、停用/恢复、强制下线、设备处置、试用审批</td></tr>
+<tr><td>套餐/充值/流水</td><td>套餐调价、充值订单核查、账本筛选</td></tr>
+<tr><td>退款/发票</td><td>审批、红冲、开具、驳回；原路退款失败人工处理</td></tr>
+<tr><td>对账/利润</td><td>账本守恒、客户实收、协议成本、毛利、退款汇总</td></tr>
+<tr><td>Goodimg</td><td>Token 掩码配置、测试连接、协议价表、提交/同步代理</td></tr>
+<tr><td>系统/审计</td><td>试用天数、充值档位、最低版本、公告、审计日志</td></tr>
+</tbody></table></div>
+
+<h3>12.4 关键请求示例</h3>
+<pre>POST /v1/auth/login
+{"account":"user@example.com","password":"...","install_id":"...","fingerprint_hash":"64位hex","client_version":"1.0.0"}
+
+POST /v1/topups   Bearer + Idempotency-Key
+{"channel":"wechat","amount_cents":200000}
+→ {"order_no":"TP2026...","code_url":"weixin://...","status":"pending"}
+
+POST /v1/purchases   Bearer + Idempotency-Key
+{"sku":"article_pkg_basic","title":"软文标题","requirement_text":"要求"}
+→ 扣客户价；协议价由服务端按渠道/媒体匹配并快照</pre></section>
+
+<!-- ===== 第 13 章 ===== -->
+<section id="s13"><h2>13. 管理后台 Web 设计（平台管理员专属）</h2>
+<p>技术栈：<strong>FastAPI + Jinja2 + HTMX + 零外链 CSS</strong>，部署在云端，仅管理员访问。</p>
+<h3>13.1 模块清单</h3>
+<div class="table-wrap"><table><thead><tr><th>分组</th><th>模块</th><th>核心能力</th></tr></thead><tbody>
+<tr><td>工作台</td><td>运营总览</td><td>今日充值、总余额、今日消费、有效授权用户、待办队列、今日利润</td></tr>
+<tr><td rowspan="3">用户与权益</td><td>用户与余额</td><td>搜索、权益、停用/恢复、强制下线、二次确认调账</td></tr>
+<tr><td>设备管理</td><td>待审队列、指纹哈希、正常/待审/封禁/吊销</td></tr>
+<tr><td>试用记录</td><td>换机/异常试用批准（按 trial_days）或驳回</td></tr>
+<tr><td rowspan="2">订阅</td><td>套餐配置</td><td>月/季/年调价、天数、启停</td></tr>
+<tr><td>用户订阅记录</td><td>周期快照、扣款账本号、状态</td></tr>
+<tr><td rowspan="6">财务</td><td>充值订单</td><td>状态筛选、微信/支付宝交易号核查</td></tr>
+<tr><td>钱包流水</td><td>按 entry_type 筛选、余额快照</td></tr>
+<tr><td>退款管理</td><td>审批；已开票未红冲拦截；原路退款失败转人工处理入口</td></tr>
+<tr><td>发票处理</td><td>开具（必填发票号）、红冲（必填凭证号）、驳回；API 占位</td></tr>
+<tr><td>财务对账</td><td>账本守恒、客户实收、Goodimg 成本、利润、退款汇总</td></tr>
+<tr><td>利润报表</td><td>按订单/日/月/渠道展示 客户价、协议价、毛利</td></tr>
+<tr><td rowspan="2">外部渠道</td><td>Goodimg 渠道配置</td><td>Token 掩码配置、测试连接、启用开关、协议价表维护</td></tr>
+<tr><td>服务订单与交付</td><td>审核、交付、http/https 链接校验、双价格查看、同步外部状态</td></tr>
+<tr><td rowspan="2">系统</td><td>系统配置</td><td>试用天数、充值档位/上下限、最低版本、公告</td></tr>
+<tr><td>审计日志</td><td>只增不删查看操作人、动作、目标、来源 IP、明细</td></tr>
+</tbody></table></div>
+<h3>13.2 访问控制</h3>
+<ul>
+<li>管理员登录强制 TOTP MFA；会话短时效；Cookie <code>HttpOnly + Secure + SameSite=Lax</code>。</li>
+<li><code>/admin/*</code> 仅白名单 IP 或 SSH 隧道访问；Nginx 层限流。</li>
+<li>敏感操作（调账、退款审批、发票红冲）二次确认，单人双重校验；全量写 <code>admin_audit_logs</code>。</li>
+<li>管理 API 与用户 API 路径、鉴权、限流分离；用户端无法访问管理 API。</li>
+<li>不做多管理员子角色；管理员单人且唯一，后续如扩展再评估。</li>
+</ul>
+<h3>13.3 Goodimg 渠道配置 UI（Token 掩码）</h3>
+<ul>
+<li>列表展示：渠道名、启用状态、Token 掩码（如 <code>••••••••a1b2</code>）、最近校验状态、余额、操作。</li>
+<li>配置弹窗：Base URL、启用开关、Token 密码输入框（留空不覆盖）、保存、测试连接。</li>
+<li>测试连接调用 Goodimg <code>/api/v1/me</code>，返回 <code>member_id</code> 与余额；失败脱敏，不泄露 Token。</li>
+<li>协议价表维护：按 <code>media_id + fields_name</code> 配置协议价，供下单时快照与利润核算。</li>
+</ul></section>
+
+<!-- ===== 第 14 章 ===== -->
+<section id="s14"><h2>14. 非功能要求与定时任务</h2>
+<div class="table-wrap"><table><thead><tr><th>项目</th><th>目标值（建议，可调整）</th></tr></thead><tbody>
+<tr><td>单轮规模</td><td>200 题 × 4 引擎 × 3 次 = 2400 个样本，可中断续跑</td></tr>
+<tr><td>总数据量</td><td>10 万样本下，列表筛选与指标刷新 &lt; 2 秒</td></tr>
+<tr><td>界面响应</td><td>采样与抓取在 Worker 线程执行，界面可操作</td></tr>
+<tr><td>可靠性</td><td>强制结束进程后重启，已完成样本不丢失、不重复</td></tr>
+<tr><td>离线</td><td>无网络时可查看、纠偏、导出既有 GEO 数据；SaaS 商业操作不可用，缓存标注过期</td></tr>
+<tr><td>备份</td><td>本地：SQLite 迁移前自动备份；云端：每日 pg_dump + GPG + 异地；归档不含凭据</td></tr>
+<tr><td>云端部署</td><td>Ubuntu 2C2G，Nginx + FastAPI + PostgreSQL 14+ + systemd；约 500–800MB 内存</td></tr>
+</tbody></table></div>
+<h3>定时任务</h3>
+<ul>
+<li>GEO 定时采样：仅在应用运行（含托盘）时触发；可选开机自启；启动时发现错过的任务提示补跑一次，不叠加</li>
+<li>云端对账：<code>geoface-reconcile.timer</code> 每 2 分钟查 <code>pending</code> 充值单补偿漏回调</li>
+<li>外部同步：<code>geoface-external-sync.timer</code> 每 5–10 分钟同步 Goodimg 状态（可选）</li>
+<li>定时任务同样受预算上限约束（GEO 采样）或平台余额约束（软文），运行结果发系统通知</li>
+</ul></section>
+
+<!-- ===== 第 15 章 ===== -->
+<section id="s15"><h2>15. 安全边界与威胁模型</h2>
+<h3>15.1 边界冻结表</h3>
+<div class="table-wrap"><table><thead><tr><th>边界</th><th>冻结口径</th></tr></thead><tbody>
+<tr><td>资金权威</td><td>云端唯一账本；客户端 SQLite 只读缓存；客户端不得作为扣款依据</td></tr>
+<tr><td>授权权威</td><td>云端 <code>/entitlements</code> 为准；本地时间不可信；离线只读</td></tr>
+<tr><td>商户密钥</td><td>微信/支付宝私钥、APIv3 Key、DB 口令只在云端 <code>cloud.env</code>（<code>chmod 600</code>），客户端不接触</td></tr>
+<tr><td>平台 Goodimg Token</td><td>云端独立密钥加密，AAD 绑定 <code>channel_code</code>；管理后台掩码配置；永不下发客户端</td></tr>
+<tr><td>用户引擎/模型 Key</td><td>只存客户端本地 Electron safeStorage；客户端可配置/修改；永不上传云端</td></tr>
+<tr><td>模型数据</td><td>云端不触碰 prompt/response，不统计 token</td></tr>
+<tr><td>软文正文</td><td>本地保存；直传 Goodimg；云端只存必要订单字段</td></tr>
+<tr><td>协议价/利润</td><td>仅管理端可见；客户端不可见、不可篡改</td></tr>
+<tr><td>GEO 业务数据</td><td>客户端本地 SQLite，不上传云端；归档/导出可勾选脱敏</td></tr>
+<tr><td>管理端</td><td>独立 Web 后台；TOTP MFA；短会话；敏感操作二次确认；全量审计；管理员唯一</td></tr>
+<tr><td>客户端</td><td>普通用户权限；无管理入口；本地不可信；关键判断云端完成</td></tr>
+<tr><td>数据库</td><td>禁止共享库；租户独立库（云端 PG）；管理库独立</td></tr>
+<tr><td>离线</td><td>必须登录；离线只读缓存；商业操作不可用</td></tr>
+<tr><td>日志</td><td>不记录密码、JWT、商户密钥、Goodimg Token、模型 Key、完整回调报文</td></tr>
+<tr><td>发版</td><td>扫描私钥/.env/Token；SBOM；EXE 签名；更新包签名校验</td></tr>
+<tr><td>数据出境</td><td>数据不出境；国内模型/支付/渠道/服务器</td></tr>
+</tbody></table></div>
+<h3>15.2 威胁与对策</h3>
+<div class="table-wrap"><table><thead><tr><th>威胁</th><th>对策</th></tr></thead><tbody>
+<tr><td>用户篡改本地缓存伪造余额/授权</td><td>关键判断云端完成；本地只读缓存；联网强制刷新</td></tr>
+<tr><td>用户伪造支付回调</td><td>官方验签 + 金额核对 + <code>payment_events</code> 幂等 + 查单补偿</td></tr>
+<tr><td>Goodimg Token 泄露</td><td>云端加密、掩码展示、代理调用、日志脱敏、发版扫描</td></tr>
+<tr><td>用户模型 Key 泄露</td><td>本地 safeStorage、密码输入、不上传、不日志</td></tr>
+<tr><td>管理员会话被盗</td><td>TOTP、短会话、IP 白名单/SSH 隧道、CSRF、审计</td></tr>
+<tr><td>退款与发票不一致</td><td>已开票未红冲强制拦截；红冲凭证必填；失败转人工并审计</td></tr>
+<tr><td>跨租户数据泄露</td><td>独立数据库；连接按租户隔离；管理库不含租户业务明细</td></tr>
+<tr><td>客户端被逆向</td><td>关键判断云端；本地只读缓存；发版扫描与签名</td></tr>
+<tr><td>GUI 被网络阻塞</td><td>Worker 线程；主线程只做 UI；长任务可取消</td></tr>
+</tbody></table></div></section>
+
+<!-- ===== 第 16 章 ===== -->
+<section id="s16"><h2>16. 部署与运维</h2>
+<ul>
+<li><strong>云端</strong>：Ubuntu 2C2G，Nginx + FastAPI 单 worker + PostgreSQL 14+ + systemd；约 500–800MB 内存，2GB Swap。</li>
+<li><strong>数据库</strong>：单实例多数据库（管理库 + 租户库）；<code>max_connections=40</code>、<code>shared_buffers=256MB</code>；连接池按库隔离。</li>
+<li><strong>定时任务</strong>：<code>geoface-reconcile.timer</code> 每 2 分钟查充值单；<code>geoface-external-sync.timer</code> 每 5–10 分钟同步 Goodimg（可选）。</li>
+<li><strong>域名</strong>：已 ICP 备案 HTTPS 域名；Certbot 自动续期；正式支付回调使用该域名。</li>
+<li><strong>备份</strong>：云端每日 <code>pg_dump -Fc</code> 按库导出 → GPG 加密 → <code>rclone</code> 异地；每月隔离库恢复演练。本地 SQLite 迁移前自动备份。</li>
+<li><strong>监控</strong>：<code>/healthz</code>、待审队列、超 5 分钟 pending 充值单、验签失败数、对账 diff、负余额、备份成功时间。</li>
+<li><strong>客户端打包</strong>：electron-builder 输出 Windows 安装包；EXE 签名；更新包签名校验。</li>
+<li><strong>扩容</strong>：10 用户内单实例足够；超阈值按库迁移到独立实例，不合并账本。</li>
+</ul></section>
+
+<!-- ===== 第 17 章 ===== -->
+<section id="s17"><h2>17. 核心数据实体</h2>
+<h3>17.1 桌面端 SQLite — GEO 业务实体</h3>
+<div class="table-wrap"><table><thead><tr><th>实体</th><th>关键内容</th></tr></thead><tbody>
+<tr><td>projects / brand_aliases</td><td>项目配置、品牌与竞品别名、排除词、域名</td></tr>
+<tr><td>brand_facts</td><td>事实条目与版本</td></tr>
+<tr><td>questions / question_snapshots / keyword_candidates</td><td>题库、轮次快照、扩词候选</td></tr>
+<tr><td>engines（本地配置）</td><td>适配器、模型、市场、单价、限速、API Key（safeStorage）</td></tr>
+<tr><td>sampling_rounds / sampling_samples / sampling_attempts</td><td>轮次、样本（含幂等键、账本、状态）、每次请求与原始响应</td></tr>
+<tr><td>brand_mentions / citations</td><td>提及位置与顺位；URL、域名、分类</td></tr>
+<tr><td>overrides</td><td>纠偏值，与自动解析值分开保存</td></tr>
+<tr><td>audit_runs / audit_findings</td><td>诊断批次与明细</td></tr>
+<tr><td>tickets / ticket_verifications</td><td>GEO 工单与复查记录</td></tr>
+<tr><td>schedules / audit_logs</td><td>定时计划；配置变更、纠偏、导出、发布日志</td></tr>
+</tbody></table></div>
+<h3>17.2 云端 PostgreSQL — 租户库核心表</h3>
+<div class="table-wrap"><table><thead><tr><th>表</th><th>职责</th><th>关键约束</th></tr></thead><tbody>
+<tr><td><code>users</code></td><td>账号、状态、token_version</td><td><code>account UNIQUE</code></td></tr>
+<tr><td><code>devices</code></td><td>install_id、fingerprint_hash、状态</td><td><code>install_id UNIQUE</code></td></tr>
+<tr><td><code>trial_grants</code></td><td>试用发放与审核</td><td><code>fingerprint_hash UNIQUE</code></td></tr>
+<tr><td><code>wallet_accounts</code></td><td>余额</td><td><code>balance_cents &gt;= 0</code></td></tr>
+<tr><td><code>wallet_ledger</code></td><td>不可变账本</td><td><code>idempotency_key UNIQUE</code>；只增不删</td></tr>
+<tr><td><code>topup_orders</code></td><td>充值订单</td><td>渠道交易号唯一</td></tr>
+<tr><td><code>payment_events</code></td><td>回调幂等</td><td><code>UNIQUE(channel, notification_id)</code></td></tr>
+<tr><td><code>subscription_plans</code></td><td>套餐</td><td><code>code UNIQUE</code></td></tr>
+<tr><td><code>subscriptions</code></td><td>订阅履约</td><td><code>ledger_id</code> 绑定扣款</td></tr>
+<tr><td><code>service_orders</code></td><td>软文订单、双价格、外部状态、链接</td><td><code>published_url</code> CHECK <code>http/https</code></td></tr>
+<tr><td><code>invoices</code></td><td>发票与红冲</td><td><code>issued_ref</code> / <code>red_flush_ref</code></td></tr>
+<tr><td><code>refunds</code></td><td>退款</td><td><code>refund_type</code>、<code>provider_refund_no</code></td></tr>
+<tr><td><code>admin_audit_logs</code></td><td>审计（只增）</td><td>append-only</td></tr>
+<tr><td><code>app_configs</code></td><td>租户可见配置</td><td><code>config_key PK</code></td></tr>
+</tbody></table></div>
+<h3>17.3 云端 PostgreSQL — 管理库核心表</h3>
+<ul>
+<li><code>platform_admins</code>：管理员账号、TOTP。</li>
+<li><code>tenant_registry</code>：租户标识、数据库连接引用（加密）、状态、套餐模板。</li>
+<li><code>global_plans</code>：全局套餐模板。</li>
+<li><code>global_configs</code>：试用天数默认、最低版本、公告。</li>
+<li><code>external_channel_configs</code>：平台级 Goodimg Token 密文、掩码、协议价表、启用状态。</li>
+<li><code>global_audit_logs</code>：管理员跨租户操作审计（只增）。</li>
+</ul></section>
+
+<!-- ===== 第 18 章 ===== -->
+<section id="s18"><h2>18. 电子发票与退款流程</h2>
+<h3>18.1 发票</h3>
+<ul>
+<li>开具主体：管理方；类型：电子发票；<strong>API 暂不接入，保留 <code>invoice_provider</code> 适配器占位</strong>。</li>
+<li>当前流程：用户申请 → 管理员 Web 后台审核 → 人工开具/回填发票号与文件 → <code>status=issued</code> → 客户端查看/下载。</li>
+<li>仅基于已支付未退款充值订单开具；不对订阅或软文服务重复开票。</li>
+<li>红冲：管理员填写 <code>red_flush_ref</code> 后 <code>status=red_flushed</code>；未红冲不允许放行原路退款。</li>
+<li>后续接 API 时只替换适配器实现，不改业务表与流程。</li>
+</ul>
+<h3>18.2 退款</h3>
+<div class="table-wrap"><table><thead><tr><th>类型</th><th>路径</th><th>失败处理</th></tr></thead><tbody>
+<tr><td>服务退款</td><td>审批后退回平台余额 <code>refund_credit</code></td><td>无第三方失败；账本事务回滚</td></tr>
+<tr><td>充值原路退款</td><td>检查发票红冲 → <code>refund_debit</code> 扣余额 → 管理方商户号调微信/支付宝退款</td><td><strong>转人工处理，不自动冲正</strong>；管理员核实后重新发起或 <code>admin_adjust</code> 并审计</td></tr>
+</tbody></table></div>
+<p style="font-size:13px">审批为管理员单人双重校验（二次确认 + 重新输入关键信息/TOTP）；所有审批与人工处理写审计。</p></section>
+
+<!-- ===== 第 19 章 ===== -->
+<section id="s19"><h2>19. 验收标准</h2>
+<h3>MVP</h3>
+<ol>
+<li>断网启动可创建项目、维护事实库与题库；数据库与日志中搜不到明文 Key</li>
+<li>2 个引擎完成 20 题 × 3 次的采样，共 120 个任务，每个都有明确终态</li>
+<li>中途结束进程后续跑，无重复样本，未完成任务继续执行</li>
+<li>模拟超时、429、5xx、空响应，均记为 failed 且不进入提及率分母</li>
+<li>抽查 50 条样本，提及判定与人工一致率 ≥ 95%</li>
+<li>纠偏后 2 秒内指标更新，审计日志可查；CSV 数字与界面一致</li>
+<li>真实微信/支付宝 ¥0.01–¥1.00 充值 → 管理方商户号入账 → 账本守恒</li>
+<li>重放支付回调幂等，余额不双增；断网丢回调 2 分钟内查单补偿</li>
+<li>新用户可激活 30 天试用；同指纹并发试用唯一约束拦截</li>
+<li>余额不足续费返回 402，不写订阅</li>
+</ol>
+<h3>V1</h3>
+<ol>
+<li>网页样本导入后只出现在网页账本</li>
+<li>对一个测试站点的预置问题（屏蔽爬虫、noindex、缺 sitemap）全部检出</li>
+<li>GEO 工单按 10.2 的全部路径流转，单轮波动不触发重开</li>
+<li>样本不足与未测量场景显示正确</li>
+<li>归档包在另一台机器导入后指标一致</li>
+<li>定时任务错过后只提示补跑一次</li>
+<li>用户端下单软文 → 扣客户价 → 协议价入账 → 管理端利润正确</li>
+<li>客户端可配置/修改自己的模型 Key 并测试连接；客户端无管理入口、无协议价、无利润、无平台 Goodimg Token</li>
+<li>管理后台 TOTP 登录、单人双重校验、审计正确</li>
+<li>Goodimg Token 掩码配置、测试连接、代理提交/同步</li>
+<li>租户独立库部署验证，无共享库</li>
+<li>已开票充值单退款被红冲拦截；原路退款失败转人工并留审计</li>
+<li>离线只读缓存标注过期，商业操作不可用</li>
+<li>干净 Windows 安装/升级/卸载通过，无敏感泄漏，运行不依赖浏览器</li>
+</ol></section>
+
+<!-- ===== 第 20 章 ===== -->
+<section id="s20"><h2>20. 风险与待定事项</h2>
+<div class="table-wrap"><table><thead><tr><th>事项</th><th>处理方式</th></tr></thead><tbody>
+<tr><td>引擎接口变更或下线</td><td>适配器隔离；引擎可单独停用</td></tr>
+<tr><td>API 与网页版结果差异大</td><td>分账展示；定期人工抽样对照</td></tr>
+<tr><td>内嵌网页采样可能违反平台条款</td><td>放到 V2，开发前逐个核对条款</td></tr>
+<tr><td>采样费用超预期（BYOK）</td><td>开跑前预估 + 预算熔断（引擎 API 费用，用户与服务商结算）</td></tr>
+<tr><td>借鉴 geolook 代码</td><td>其许可为 MIT，复用时保留版权与许可声明</td></tr>
+<tr><td>Goodimg 协议价获取方式不明确</td><td>V1 前用真实 Token 实测；若不返回结算价，按协议价表匹配快照</td></tr>
+<tr><td>电子发票 API 后续接入</td><td>保留 <code>invoice_provider</code> 适配器占位，不改业务表</td></tr>
+<tr><td>租户独立库运维成本</td><td>当前 10 用户可接受；提供建库/迁移脚本；超阈值再评估实例拆分</td></tr>
+<tr><td>用户模型厂商鉴权差异</td><td>优先 OpenAI 兼容；私有格式按需扩展适配</td></tr>
+<tr><td>原路退款失败人工处理</td><td>Web 后台提供失败队列与审计；不自动冲正</td></tr>
+<tr><td>客户端被逆向</td><td>关键判断云端；本地只读缓存；发版扫描与签名</td></tr>
+<tr><td>SOCKS5 代理兼容性</td><td>开工首周验证与所选请求库的兼容性</td></tr>
+</tbody></table></div>
+<h3>待定（不阻塞架构冻结）</h3>
+<ul>
+<li>目标用户与首批引擎是否按本文建议</li>
+<li>疑似负面的规则词表；第三方权威域名清单</li>
+<li>Goodimg 订单/媒体接口是否直接返回实际结算金额；若否，协议价表由谁维护、按什么维度匹配</li>
+<li>电子发票人工开具使用的税务/开票系统，发票文件存放位置</li>
+<li>租户独立库的命名规则、建库自动化脚本、备份按库还是整实例</li>
+<li>Windows 代码签名证书是否采购；自动更新是否采用公告 + 手动下载</li>
+<li>管理后台访问隔离方式确认（固定 IP 白名单或 SSH 隧道）</li>
+</ul>
+<div class="callout callout-ok">
+<strong>放行标准（八项实测）</strong>：<br>
+1. 真实微信/支付宝小额充值 → 管理方商户号入账 → 账本守恒；<br>
+2. 用户端下单软文 → 扣客户价 → 协议价入账 → 管理端利润正确；<br>
+3. 用户端可配置/修改自己的模型 Key 并测试连接；客户端无管理入口/协议价/利润/平台 Token；<br>
+4. 管理后台 TOTP、单人双重校验、审计、Goodimg 掩码配置、代理提交/同步正确；<br>
+5. 租户独立库与管理库分离部署验证，无共享库；<br>
+6. 干净 Windows 安装/升级/卸载通过，无敏感泄漏，运行不依赖浏览器；<br>
+7. 2 个引擎完成 20 题 × 3 次采样，每个样本有明确终态，中途结束续跑无重复；<br>
+8. 抽查 50 条样本，提及判定与人工一致率 ≥ 95%，纠偏后 2 秒内指标更新。
+</div>
+<div class="callout callout-warn">本方案为 V1.0 合并冻结基线；最终交付仍需配套代码包（云端 FastAPI + 管理 Web、桌面 Electron+React+TS、独立库迁移、Goodimg 代理、electron-builder）在干净环境实跑验证。</div></section>
+
+
+
+</main></body></html>

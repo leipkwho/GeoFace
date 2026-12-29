@@ -1,0 +1,13 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+!deploy/.env.production.example
+dist-desktop/
+src-tauri/target/
+deploy/ssl/
+.data/

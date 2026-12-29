@@ -1,0 +1,10 @@
+node_modules
+dist
+dist-desktop
+src-tauri/target
+.data
+deploy/.env.production
+deploy/ssl
+.git
+.env
+*.log

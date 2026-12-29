@@ -1,0 +1,6 @@
+{
+  "name": "GeoFace SaaS",
+  "description": "Desktop GEO optimization platform with isolated cloud admin console, immutable wallet ledger backend, interactive API docs, and multi-tenant database design.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
