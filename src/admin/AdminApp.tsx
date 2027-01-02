@@ -6,6 +6,7 @@ import {
   KeyRound,
   LayoutDashboard,
   LogOut,
+  Mail,
   Package,
   Receipt,
   RefreshCcw,
@@ -18,6 +19,7 @@ import { EChartBox } from '../components/EChartBox.tsx';
 import { formatDateTime, formatYuan } from '../lib/format.ts';
 import { AdminAuthScreen } from './AdminAuthScreen.tsx';
 import { AdminFinanceOps } from './AdminFinanceOps.tsx';
+import { AdminEmailOtpPanel } from './AdminEmailOtpPanel.tsx';
 
 type AdminSection =
   | 'overview'
@@ -28,6 +30,7 @@ type AdminSection =
   | 'invoices'
   | 'refunds'
   | 'goodimg'
+  | 'email-otp'
   | 'services'
   | 'configs'
   | 'audit';
@@ -146,6 +149,7 @@ export const AdminApp: React.FC = () => {
     { id: 'refunds', label: '退款管理', icon: RefreshCcw },
     { id: 'services', label: '软文交付', icon: ClipboardList },
     { id: 'goodimg', label: 'Goodimg 渠道', icon: KeyRound },
+    { id: 'email-otp', label: '发码规则与邮箱', icon: Mail },
     { id: 'configs', label: '系统配置', icon: Settings },
     { id: 'audit', label: '审计日志', icon: ScrollText },
   ];
@@ -587,6 +591,10 @@ export const AdminApp: React.FC = () => {
                 </table>
               </div>
             </div>
+          )}
+
+          {section === 'email-otp' && (
+            <AdminEmailOtpPanel adminCall={adminCall} onNotify={notify} />
           )}
 
           {(section === 'finance' || section === 'invoices' || section === 'refunds' || section === 'goodimg' || section === 'services' || section === 'configs' || section === 'audit') && (

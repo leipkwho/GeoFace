@@ -3,6 +3,7 @@ import path from 'path';
 import {
   AdminDatabase,
   AuditLogRecord,
+  EmailOtpConfig,
   LedgerEntryType,
   TenantDatabase,
   WalletLedgerRecord,
@@ -52,6 +53,34 @@ function isoDaysAhead(days: number): string {
   const d = new Date(Date.now() + days * 86_400_000);
   d.setUTCHours(23, 59, 59, 0);
   return d.toISOString();
+}
+
+export function buildDefaultEmailOtpConfig(): EmailOtpConfig {
+  return {
+    enabled: true,
+    auto_register: true,
+    provider_name: '腾讯微信企业邮箱',
+    smtp_host: 'smtp.exmail.qq.com',
+    smtp_port: 465,
+    smtp_secure: true,
+    sender_email: 'noreply@sotik.cn',
+    sender_name: 'GeoFace SaaS',
+    smtp_auth_code_ciphertext: '',
+    smtp_auth_code_mask: '',
+    code_length: 6,
+    ttl_seconds: 300,
+    cooldown_seconds: 60,
+    max_per_email_per_hour: 5,
+    max_per_email_per_day: 10,
+    max_per_ip_per_hour: 20,
+    max_verify_attempts: 5,
+    allowed_domains: [],
+    subject_template: '【GeoFace】您的登录验证码',
+    body_template: '您好，您的 GeoFace 登录验证码为：{{code}}，有效期 {{minutes}} 分钟。若非本人操作请忽略本邮件。',
+    last_test_status: 'untested',
+    last_test_message: '请在下方填入腾讯企业邮箱客户端专用授权码后点击“发送测试邮件”',
+    last_test_at: null,
+  };
 }
 
 function buildSeedAdminDb(): AdminDatabase {
@@ -135,6 +164,7 @@ function buildSeedAdminDb(): AdminDatabase {
       announcement: 'GeoFace SaaS v1.0 正式运行：采样直连引擎服务商（BYOK），平台余额仅用于订阅续费与软文服务。',
       invoice_provider_mode: 'manual_placeholder',
     },
+    email_otp_config: buildDefaultEmailOtpConfig(),
     global_audit_logs: [
       {
         id: 1,
@@ -858,7 +888,11 @@ class MultiTenantStore {
   }
 
   getAdminDb(): AdminDatabase {
-    return readJsonOrNull<AdminDatabase>(this.adminFile) || buildSeedAdminDb();
+    const db = readJsonOrNull<AdminDatabase>(this.adminFile) || buildSeedAdminDb();
+    if (!db.email_otp_config) {
+      db.email_otp_config = buildDefaultEmailOtpConfig();
+    }
+    return db;
   }
 
   saveAdminDb(db: AdminDatabase): void {

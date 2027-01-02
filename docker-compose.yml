@@ -36,6 +36,7 @@ services:
     volumes:
       - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./deploy/ssl:/etc/nginx/ssl:ro
+      - ./deploy/landing:/usr/share/nginx/html/landing:ro
     security_opt:
       - no-new-privileges:true
     networks:

@@ -4,7 +4,17 @@ import fs from 'fs';
 import dotenv from 'dotenv';
 import QRCode from 'qrcode';
 import { createServer as createViteServer } from 'vite';
-import { store } from './server/store.ts';
+import { buildDefaultEmailOtpConfig, store } from './server/store.ts';
+import {
+  checkOtpSendLimits,
+  getOtpRuntimeStats,
+  isDomainAllowed,
+  issueAndSendOtp,
+  isValidEmailFormat,
+  resolveSmtpAuthCode,
+  sendTestOtpEmail,
+  verifyAndConsumeOtp,
+} from './server/emailService.ts';
 import {
   decryptSecret,
   encryptSecret,
@@ -91,6 +101,8 @@ function requireUser(req: AuthedUserReq, res: Response, next: NextFunction) {
   next();
 }
 
+const ONLY_ADMIN_EMAIL = 'dayou@sotik.cn';
+
 function requireAdmin(req: AuthedAdminReq, res: Response, next: NextFunction) {
   const token = extractBearer(req);
   if (!token) {
@@ -98,12 +110,12 @@ function requireAdmin(req: AuthedAdminReq, res: Response, next: NextFunction) {
     return;
   }
   const payload = verifyToken(token, 'admin');
-  if (!payload) {
+  if (!payload || payload.sub.toLowerCase() !== ONLY_ADMIN_EMAIL) {
     sendErr(res, 401, 40102, '管理员会话无效或已过期');
     return;
   }
   const adminDb = store.getAdminDb();
-  const admin = adminDb.platform_admins.find((a) => a.email === payload.sub);
+  const admin = adminDb.platform_admins.find((a) => a.email.toLowerCase() === ONLY_ADMIN_EMAIL);
   if (!admin && !process.env.GEOFACE_ADMIN_PASSWORD) {
     sendErr(res, 401, 40102, '管理员账户不存在');
     return;
@@ -112,7 +124,7 @@ function requireAdmin(req: AuthedAdminReq, res: Response, next: NextFunction) {
     sendErr(res, 401, 40102, '管理员会话已撤销，请重新登录');
     return;
   }
-  req.authAdmin = { email: payload.sub };
+  req.authAdmin = { email: ONLY_ADMIN_EMAIL };
   next();
 }
 
@@ -284,51 +296,138 @@ app.post('/v1/auth/demo-session', async (req, res) => {
   });
 });
 
-app.post('/v1/auth/register', async (req, res) => {
-  const { account, password, display_name, install_id, fingerprint_hash, client_version } = req.body || {};
-  const email = String(account || '').trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+app.get('/v1/auth/email/config', (_req, res) => {
+  const adminDb = store.getAdminDb();
+  const cfg = adminDb.email_otp_config || buildDefaultEmailOtpConfig();
+  sendOk(res, {
+    enabled: cfg.enabled,
+    auto_register: cfg.auto_register,
+    code_length: cfg.code_length,
+    ttl_seconds: cfg.ttl_seconds,
+    cooldown_seconds: cfg.cooldown_seconds,
+    smtp_configured: Boolean(resolveSmtpAuthCode(cfg)),
+  });
+});
+
+app.post('/v1/auth/email/send-code', async (req, res) => {
+  const { email: rawEmail, account, password } = req.body || {};
+  if (password !== undefined && String(password).length > 0) {
+    sendErr(res, 400, 40001, '当前仅支持邮箱验证码登录，不接受密码');
+    return;
+  }
+  const email = String(rawEmail ?? account ?? '').trim().toLowerCase();
+  if (!isValidEmailFormat(email)) {
     sendErr(res, 400, 40001, '请输入有效的邮箱地址');
     return;
   }
-  if (typeof password !== 'string' || password.length < 8) {
-    sendErr(res, 400, 40001, '密码长度至少为 8 位');
+  const adminDb = store.getAdminDb();
+  const cfg = adminDb.email_otp_config || buildDefaultEmailOtpConfig();
+  if (!cfg.enabled) {
+    sendErr(res, 403, 40301, '邮箱验证码登录通道暂未开启，请联系管理员');
     return;
   }
+  if (!isDomainAllowed(email, cfg.allowed_domains)) {
+    sendErr(res, 403, 40301, '当前邮箱域名不在允许登录的白名单内');
+    return;
+  }
+  const ip = getClientIp(req);
+  const limitCheck = checkOtpSendLimits(email, ip, cfg);
+  if (!limitCheck.ok) {
+    sendErr(res, limitCheck.status, limitCheck.code, limitCheck.message);
+    return;
+  }
+  try {
+    const result = await issueAndSendOtp({ email, ip, cfg, isProd: IS_PROD });
+    sendOk(res, {
+      email,
+      ...result,
+    });
+  } catch (err: any) {
+    const status = err?.status || 502;
+    const code = err?.code || 50201;
+    sendErr(res, status, code, err?.message || '验证码邮件发送失败，请检查发信邮箱配置');
+  }
+});
+
+app.post('/v1/auth/email/verify', async (req, res) => {
+  const { email: rawEmail, account, code, password, install_id, fingerprint_hash, client_version } = req.body || {};
+  if (password !== undefined && String(password).length > 0) {
+    sendErr(res, 400, 40001, '当前仅支持邮箱验证码登录，不接受密码');
+    return;
+  }
+  const email = String(rawEmail ?? account ?? '').trim().toLowerCase();
+  const cleanCode = String(code || '').trim();
+  if (!isValidEmailFormat(email)) {
+    sendErr(res, 400, 40001, '请输入有效的邮箱地址');
+    return;
+  }
+  if (!/^\d{4,8}$/.test(cleanCode)) {
+    sendErr(res, 400, 40001, '请输入有效的数字验证码');
+    return;
+  }
+  const adminDb = store.getAdminDb();
+  const cfg = adminDb.email_otp_config || buildDefaultEmailOtpConfig();
+  if (!cfg.enabled) {
+    sendErr(res, 403, 40301, '邮箱验证码登录通道暂未开启');
+    return;
+  }
+  if (!isDomainAllowed(email, cfg.allowed_domains)) {
+    sendErr(res, 403, 40301, '当前邮箱域名不在允许登录的白名单内');
+    return;
+  }
+  const verifyResult = verifyAndConsumeOtp(email, cleanCode);
+  if (!verifyResult.ok) {
+    sendErr(res, 401, 40101, verifyResult.message);
+    return;
+  }
+
   await store.withLock(() => {
     const db = store.getTenantDb('tenant_001');
-    if (db.users.some((u) => u.account === email)) {
-      sendErr(res, 409, 40901, '该邮箱已注册，请直接登录');
-      return;
-    }
     const now = new Date().toISOString();
-    const nextId = db.users.reduce((m, u) => Math.max(m, u.id), 0) + 1;
-    const user: UserRecord = {
-      id: nextId,
-      account: email,
-      display_name: String(display_name || email.split('@')[0]).slice(0, 40),
-      password_hash: hashPassword(password),
-      status: 'active',
-      token_version: 1,
-      created_at: now,
-      last_login_at: now,
-    };
-    db.users.push(user);
-    db.wallet_accounts.push({ user_id: nextId, balance_cents: 0, version: 0, updated_at: now });
-    if (install_id && fingerprint_hash) {
-      db.devices.push({
-        id: db.devices.reduce((m, d) => Math.max(m, d.id), 0) + 1,
-        user_id: nextId,
-        install_id: String(install_id).slice(0, 64),
-        fingerprint_hash: String(fingerprint_hash).slice(0, 64),
-        device_name: 'DESKTOP-CLIENT',
-        os_info: 'Electron Desktop',
-        client_version: String(client_version || '1.0.0').slice(0, 20),
+    let user = db.users.find((u) => u.account === email);
+    let isNewUser = false;
+
+    if (!user) {
+      if (!cfg.auto_register) {
+        sendErr(res, 403, 40301, '该邮箱尚未注册，当前已关闭登录自动注册');
+        return;
+      }
+      isNewUser = true;
+      const nextId = db.users.reduce((m, u) => Math.max(m, u.id), 0) + 1;
+      user = {
+        id: nextId,
+        account: email,
+        display_name: email.split('@')[0].slice(0, 40),
+        password_hash: '',
         status: 'active',
+        token_version: 1,
         created_at: now,
-        last_seen_at: now,
-      });
+        last_login_at: now,
+      };
+      db.users.push(user);
+      db.wallet_accounts.push({ user_id: nextId, balance_cents: 0, version: 0, updated_at: now });
+      if (install_id && fingerprint_hash) {
+        db.devices.push({
+          id: db.devices.reduce((m, d) => Math.max(m, d.id), 0) + 1,
+          user_id: nextId,
+          install_id: String(install_id).slice(0, 64),
+          fingerprint_hash: String(fingerprint_hash).slice(0, 64),
+          device_name: 'DESKTOP-CLIENT',
+          os_info: 'Tauri Desktop',
+          client_version: String(client_version || '1.0.0').slice(0, 20),
+          status: 'active',
+          created_at: now,
+          last_seen_at: now,
+        });
+      }
+    } else {
+      if (user.status !== 'active') {
+        sendErr(res, 403, 40301, '该账号已被平台停用');
+        return;
+      }
+      user.last_login_at = now;
     }
+
     store.saveTenantDb(db);
     const token = signToken({
       sub: String(user.id),
@@ -341,47 +440,20 @@ app.post('/v1/auth/register', async (req, res) => {
       access_token: token,
       token_type: 'Bearer',
       expires_in: 43200,
+      is_new_user: isNewUser,
       user: sanitizeUser(user),
       entitlements: computeEntitlement(db, user.id),
     });
   });
 });
 
-app.post('/v1/auth/login', async (req, res) => {
-  const { account, password } = req.body || {};
-  const email = String(account || '').trim().toLowerCase();
-  if (!email || typeof password !== 'string' || !password) {
-    sendErr(res, 400, 40001, '账号和密码不能为空');
-    return;
-  }
-  await store.withLock(() => {
-    const db = store.getTenantDb('tenant_001');
-    const user = db.users.find((u) => u.account === email);
-    if (!user || !user.password_hash || !verifyPassword(password, user.password_hash)) {
-      sendErr(res, 401, 40101, '账号或密码错误（预置演示账号请点击“以演示顾问进入”）');
-      return;
-    }
-    if (user.status !== 'active') {
-      sendErr(res, 403, 40301, '该账号已被平台停用');
-      return;
-    }
-    user.last_login_at = new Date().toISOString();
-    store.saveTenantDb(db);
-    const token = signToken({
-      sub: String(user.id),
-      aud: 'user',
-      tenant_id: 'tenant_001',
-      ver: user.token_version,
-      exp: Math.floor(Date.now() / 1000) + 60 * 60 * 12,
-    });
-    sendOk(res, {
-      access_token: token,
-      token_type: 'Bearer',
-      expires_in: 43200,
-      user: sanitizeUser(user),
-      entitlements: computeEntitlement(db, user.id),
-    });
-  });
+// Password-based user registration & login disabled — unified Email OTP only
+app.post('/v1/auth/register', (_req, res) => {
+  sendErr(res, 410, 41001, '已切换为邮箱验证码统一登录，不接受密码；未注册邮箱验证后将自动注册');
+});
+
+app.post('/v1/auth/login', (_req, res) => {
+  sendErr(res, 410, 41001, '已切换为邮箱验证码统一登录，不接受密码；未注册邮箱验证后将自动注册');
 });
 
 app.post('/v1/auth/refresh', requireUser, (req: AuthedUserReq, res) => {
@@ -1013,15 +1085,66 @@ app.post('/v1/refunds/request', requireUser, async (req: AuthedUserReq, res) => 
 app.get('/admin/api/auth/status', (_req, res) => {
   const adminDb = store.getAdminDb();
   const hasEnvPassword = Boolean(process.env.GEOFACE_ADMIN_PASSWORD && process.env.GEOFACE_ADMIN_PASSWORD.trim());
-  const hasClaimed = adminDb.platform_admins.length > 0;
+  const hasClaimed = adminDb.platform_admins.some((a) => a.email.toLowerCase() === ONLY_ADMIN_EMAIL);
+  const otpCfg = adminDb.email_otp_config || buildDefaultEmailOtpConfig();
+  const smtpConfigured = Boolean(resolveSmtpAuthCode(otpCfg));
   sendOk(res, {
     needs_setup: !hasEnvPassword && !hasClaimed,
     env_override: hasEnvPassword,
-    admin_email: hasEnvPassword
-      ? process.env.GEOFACE_ADMIN_EMAIL || 'admin@geoface.local'
-      : adminDb.platform_admins[0]?.email || null,
-    totp_enabled: Boolean(adminDb.platform_admins[0]?.totp_enabled),
+    admin_email: ONLY_ADMIN_EMAIL,
+    totp_enabled: Boolean(
+      adminDb.platform_admins.find((a) => a.email.toLowerCase() === ONLY_ADMIN_EMAIL)?.totp_enabled
+    ),
+    email_otp_configured: smtpConfigured,
+    email_otp_required: smtpConfigured || !IS_PROD,
+    email_code_length: otpCfg.code_length,
+    email_cooldown_seconds: otpCfg.cooldown_seconds,
   });
+});
+
+app.post('/admin/api/auth/send-email-code', async (req, res) => {
+  const { email, password } = req.body || {};
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (cleanEmail !== ONLY_ADMIN_EMAIL) {
+    sendErr(res, 403, 40301, '管理后台仅允许唯一指定邮箱 dayou@sotik.cn 获取验证码');
+    return;
+  }
+  const adminDb = store.getAdminDb();
+  const envPwd = process.env.GEOFACE_ADMIN_PASSWORD?.trim();
+  const admin = adminDb.platform_admins.find((a) => a.email.toLowerCase() === ONLY_ADMIN_EMAIL);
+  if (!envPwd && !admin) {
+    sendErr(res, 409, 40901, '尚未完成首次管理员初始化认领');
+    return;
+  }
+  // Verify password BEFORE sending OTP to prevent anonymous email bombing
+  const passwordValid = envPwd ? password === envPwd : verifyPassword(String(password || ''), admin!.password_hash);
+  if (!passwordValid) {
+    sendErr(res, 401, 40101, '请先输入正确的管理员口令再获取验证码');
+    return;
+  }
+  const cfg = adminDb.email_otp_config || buildDefaultEmailOtpConfig();
+  const adminKey = `admin:${ONLY_ADMIN_EMAIL}`;
+  const ip = getClientIp(req);
+  const limitCheck = checkOtpSendLimits(adminKey, ip, cfg);
+  if (!limitCheck.ok) {
+    sendErr(res, limitCheck.status, limitCheck.code, limitCheck.message);
+    return;
+  }
+  try {
+    const result = await issueAndSendOtp({
+      email: ONLY_ADMIN_EMAIL,
+      challengeKey: adminKey,
+      ip,
+      cfg,
+      isProd: IS_PROD,
+    });
+    sendOk(res, {
+      email: ONLY_ADMIN_EMAIL,
+      ...result,
+    });
+  } catch (err: any) {
+    sendErr(res, err?.status || 502, err?.code || 50201, err?.message || '管理员验证码发送失败');
+  }
 });
 
 app.post('/admin/api/auth/setup', async (req, res) => {
@@ -1031,9 +1154,9 @@ app.post('/admin/api/auth/setup', async (req, res) => {
     return;
   }
   const { email, password } = req.body || {};
-  const cleanEmail = String(email || 'admin@geoface.local').trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-    sendErr(res, 400, 40001, '请输入有效的管理员邮箱');
+  const cleanEmail = String(email || ONLY_ADMIN_EMAIL).trim().toLowerCase();
+  if (cleanEmail !== ONLY_ADMIN_EMAIL) {
+    sendErr(res, 403, 40301, '管理后台仅允许唯一指定邮箱 dayou@sotik.cn 认领与登录');
     return;
   }
   if (typeof password !== 'string' || password.length < 8) {
@@ -1084,26 +1207,43 @@ app.post('/admin/api/auth/setup', async (req, res) => {
 });
 
 app.post('/admin/api/auth/login', async (req, res) => {
-  const { email, password, totp_code } = req.body || {};
+  const { email, password, email_code, totp_code } = req.body || {};
   const adminDb = store.getAdminDb();
   const envPwd = process.env.GEOFACE_ADMIN_PASSWORD?.trim();
-  const admin = adminDb.platform_admins[0];
+  const admin = adminDb.platform_admins.find((a) => a.email.toLowerCase() === ONLY_ADMIN_EMAIL);
 
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (cleanEmail !== ONLY_ADMIN_EMAIL) {
+    sendErr(res, 403, 40301, '管理后台仅允许唯一指定邮箱 dayou@sotik.cn 登录');
+    return;
+  }
   if (!envPwd && !admin) {
     sendErr(res, 409, 40901, '尚未完成首次管理员初始化认领');
     return;
   }
-  const cleanEmail = String(email || '').trim().toLowerCase();
-  const expectedEmail = (envPwd ? process.env.GEOFACE_ADMIN_EMAIL || 'admin@geoface.local' : admin.email).toLowerCase();
-  if (cleanEmail !== expectedEmail) {
-    sendErr(res, 401, 40101, '管理员账号或口令错误');
-    return;
-  }
-  const passwordValid = envPwd ? password === envPwd : verifyPassword(String(password || ''), admin.password_hash);
+  const expectedEmail = ONLY_ADMIN_EMAIL;
+  const passwordValid = envPwd ? password === envPwd : verifyPassword(String(password || ''), admin!.password_hash);
   if (!passwordValid) {
     sendErr(res, 401, 40101, '管理员账号或口令错误');
     return;
   }
+
+  const otpCfg = adminDb.email_otp_config || buildDefaultEmailOtpConfig();
+  const smtpConfigured = Boolean(resolveSmtpAuthCode(otpCfg));
+  const requireEmailOtp = smtpConfigured || !IS_PROD;
+  if (requireEmailOtp) {
+    const cleanEmailCode = String(email_code || '').trim();
+    if (!/^\d{4,8}$/.test(cleanEmailCode)) {
+      sendErr(res, 401, 40101, '请输入发往 dayou@sotik.cn 的邮箱验证码');
+      return;
+    }
+    const otpCheck = verifyAndConsumeOtp(ONLY_ADMIN_EMAIL, cleanEmailCode, `admin:${ONLY_ADMIN_EMAIL}`);
+    if (!otpCheck.ok) {
+      sendErr(res, 401, 40101, otpCheck.message);
+      return;
+    }
+  }
+
   if (admin?.totp_enabled && !verifyTotpCode(admin.totp_secret, String(totp_code || ''))) {
     sendErr(res, 401, 40101, 'TOTP 6 位动态验证码错误或已过期');
     return;
@@ -1120,10 +1260,12 @@ app.post('/admin/api/auth/login', async (req, res) => {
     store.appendGlobalAudit(db, {
       tenant_id: null,
       actor: expectedEmail,
-      action: 'admin.login_mfa',
+      action: requireEmailOtp ? 'admin.login_dual_factor' : 'admin.login_bootstrap',
       target: 'admin_session',
       source_ip: getClientIp(req),
-      detail: '通过口令 + TOTP MFA 登录独立管理后台',
+      detail: requireEmailOtp
+        ? '通过管理员口令 + 邮箱验证码双验证登录独立管理后台'
+        : 'SMTP 尚未配置，通过唯一邮箱口令引导登录（请尽快填入授权码启用双验证）',
     });
     store.saveAdminDb(db);
   });
@@ -1918,6 +2060,140 @@ app.put('/admin/api/configs', requireAdmin, async (req: AuthedAdminReq, res) => 
     store.saveAdminDb(adminDb);
     sendOk(res, adminDb.global_configs);
   });
+});
+
+app.get('/admin/api/email-otp/config', requireAdmin, (_req, res) => {
+  const adminDb = store.getAdminDb();
+  const cfg = adminDb.email_otp_config || buildDefaultEmailOtpConfig();
+  const { smtp_auth_code_ciphertext, ...safeCfg } = cfg;
+  sendOk(res, {
+    ...safeCfg,
+    smtp_auth_code_configured: Boolean(smtp_auth_code_ciphertext || process.env.GEOFACE_SMTP_AUTH_CODE?.trim()),
+    runtime_stats: getOtpRuntimeStats(),
+  });
+});
+
+app.put('/admin/api/email-otp/config', requireAdmin, async (req: AuthedAdminReq, res) => {
+  const body = req.body || {};
+  await store.withLock(() => {
+    const adminDb = store.getAdminDb();
+    const cfg = adminDb.email_otp_config || buildDefaultEmailOtpConfig();
+
+    if (body.enabled !== undefined) cfg.enabled = Boolean(body.enabled);
+    if (body.auto_register !== undefined) cfg.auto_register = Boolean(body.auto_register);
+    if (body.provider_name !== undefined) cfg.provider_name = String(body.provider_name).trim().slice(0, 40) || '腾讯微信企业邮箱';
+    if (body.smtp_host !== undefined) {
+      const host = String(body.smtp_host).trim().replace(/[\r\n\s]/g, '');
+      if (!host || !/^[a-zA-Z0-9.-]+$/.test(host)) {
+        sendErr(res, 400, 40001, 'SMTP 服务器地址格式无效');
+        return;
+      }
+      cfg.smtp_host = host;
+    }
+    if (body.smtp_port !== undefined) {
+      const port = Math.round(Number(body.smtp_port));
+      if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        sendErr(res, 400, 40001, 'SMTP 端口须在 1–65535 之间');
+        return;
+      }
+      cfg.smtp_port = port;
+    }
+    if (body.smtp_secure !== undefined) cfg.smtp_secure = Boolean(body.smtp_secure);
+    if (body.sender_email !== undefined) {
+      const sender = String(body.sender_email).trim().toLowerCase();
+      if (!isValidEmailFormat(sender)) {
+        sendErr(res, 400, 40001, '发件邮箱地址格式无效');
+        return;
+      }
+      cfg.sender_email = sender;
+    }
+    if (body.sender_name !== undefined) cfg.sender_name = String(body.sender_name).trim().slice(0, 40) || 'GeoFace SaaS';
+
+    // Blank auth code preserves existing encrypted credential
+    if (typeof body.smtp_auth_code === 'string' && body.smtp_auth_code.trim().length > 0) {
+      const rawCode = body.smtp_auth_code.trim();
+      cfg.smtp_auth_code_ciphertext = encryptSecret(rawCode, 'email_otp_smtp');
+      cfg.smtp_auth_code_mask = maskSecret(rawCode);
+    }
+
+    if (body.code_length !== undefined) cfg.code_length = Math.max(4, Math.min(8, Math.round(Number(body.code_length))));
+    if (body.ttl_seconds !== undefined) cfg.ttl_seconds = Math.max(60, Math.min(1800, Math.round(Number(body.ttl_seconds))));
+    if (body.cooldown_seconds !== undefined) cfg.cooldown_seconds = Math.max(30, Math.min(300, Math.round(Number(body.cooldown_seconds))));
+    if (body.max_per_email_per_hour !== undefined) cfg.max_per_email_per_hour = Math.max(1, Math.min(30, Math.round(Number(body.max_per_email_per_hour))));
+    if (body.max_per_email_per_day !== undefined) cfg.max_per_email_per_day = Math.max(1, Math.min(100, Math.round(Number(body.max_per_email_per_day))));
+    if (body.max_per_ip_per_hour !== undefined) cfg.max_per_ip_per_hour = Math.max(1, Math.min(200, Math.round(Number(body.max_per_ip_per_hour))));
+    if (body.max_verify_attempts !== undefined) cfg.max_verify_attempts = Math.max(3, Math.min(10, Math.round(Number(body.max_verify_attempts))));
+
+    if (Array.isArray(body.allowed_domains)) {
+      cfg.allowed_domains = body.allowed_domains
+        .map((d: unknown) => String(d || '').trim().toLowerCase().replace(/^@/, ''))
+        .filter((d: string) => d.length > 0 && /^[a-z0-9.-]+$/.test(d))
+        .slice(0, 50);
+    }
+    if (body.subject_template !== undefined) cfg.subject_template = String(body.subject_template).replace(/[\r\n]/g, '').slice(0, 100);
+    if (body.body_template !== undefined) cfg.body_template = String(body.body_template).slice(0, 500);
+
+    adminDb.email_otp_config = cfg;
+    store.appendGlobalAudit(adminDb, {
+      tenant_id: null,
+      actor: req.authAdmin!.email,
+      action: 'email_otp.config_updated',
+      target: cfg.sender_email,
+      source_ip: getClientIp(req),
+      detail: `更新邮箱验证码规则：${cfg.smtp_host}:${cfg.smtp_port}，长度=${cfg.code_length}，冷却=${cfg.cooldown_seconds}s，自动注册=${cfg.auto_register}`,
+    });
+    store.saveAdminDb(adminDb);
+
+    const { smtp_auth_code_ciphertext, ...safeCfg } = cfg;
+    sendOk(res, {
+      ...safeCfg,
+      smtp_auth_code_configured: Boolean(smtp_auth_code_ciphertext || process.env.GEOFACE_SMTP_AUTH_CODE?.trim()),
+      runtime_stats: getOtpRuntimeStats(),
+    });
+  });
+});
+
+app.post('/admin/api/email-otp/test', requireAdmin, async (req: AuthedAdminReq, res) => {
+  const targetEmail = String(req.body?.target_email || '').trim().toLowerCase();
+  if (!isValidEmailFormat(targetEmail)) {
+    sendErr(res, 400, 40001, '请输入有效的测试收件邮箱');
+    return;
+  }
+  const adminDb = store.getAdminDb();
+  const cfg = adminDb.email_otp_config || buildDefaultEmailOtpConfig();
+  try {
+    await sendTestOtpEmail(cfg, targetEmail);
+    await store.withLock(() => {
+      const db = store.getAdminDb();
+      const targetCfg = db.email_otp_config || buildDefaultEmailOtpConfig();
+      targetCfg.last_test_status = 'ok';
+      targetCfg.last_test_message = `已成功向 ${targetEmail} 发送测试验证码邮件`;
+      targetCfg.last_test_at = new Date().toISOString();
+      db.email_otp_config = targetCfg;
+      store.appendGlobalAudit(db, {
+        tenant_id: null,
+        actor: req.authAdmin!.email,
+        action: 'email_otp.test_sent',
+        target: targetEmail,
+        source_ip: getClientIp(req),
+        detail: `通过 ${targetCfg.sender_email} 发送 SMTP 测试邮件成功`,
+      });
+      store.saveAdminDb(db);
+    });
+    sendOk(res, { ok: true, message: `测试邮件已成功发送至 ${targetEmail}` });
+  } catch (err: any) {
+    const errMsg = String(err?.message || 'SMTP 连接或鉴权失败').slice(0, 180);
+    await store.withLock(() => {
+      const db = store.getAdminDb();
+      const targetCfg = db.email_otp_config || buildDefaultEmailOtpConfig();
+      targetCfg.last_test_status = 'error';
+      targetCfg.last_test_message = errMsg;
+      targetCfg.last_test_at = new Date().toISOString();
+      db.email_otp_config = targetCfg;
+      store.saveAdminDb(db);
+    });
+    sendErr(res, 502, 50201, `测试发送失败：${errMsg}`);
+  }
 });
 
 app.get('/admin/api/audit-logs', requireAdmin, (req, res) => {

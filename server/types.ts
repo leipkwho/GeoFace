@@ -70,6 +70,32 @@ export interface GlobalConfigs {
   invoice_provider_mode: 'manual_placeholder' | 'api_reserved';
 }
 
+export interface EmailOtpConfig {
+  enabled: boolean;
+  auto_register: boolean;
+  provider_name: string;
+  smtp_host: string;
+  smtp_port: number;
+  smtp_secure: boolean;
+  sender_email: string;
+  sender_name: string;
+  smtp_auth_code_ciphertext: string;
+  smtp_auth_code_mask: string;
+  code_length: number;
+  ttl_seconds: number;
+  cooldown_seconds: number;
+  max_per_email_per_hour: number;
+  max_per_email_per_day: number;
+  max_per_ip_per_hour: number;
+  max_verify_attempts: number;
+  allowed_domains: string[];
+  subject_template: string;
+  body_template: string;
+  last_test_status: 'untested' | 'ok' | 'error';
+  last_test_message: string;
+  last_test_at: string | null;
+}
+
 export interface AuditLogRecord {
   id: number;
   tenant_id: string | null;
@@ -87,6 +113,7 @@ export interface AdminDatabase {
   tenant_registry: TenantRegistryRecord[];
   external_channels: ExternalChannelConfig[];
   global_configs: GlobalConfigs;
+  email_otp_config?: EmailOtpConfig;
   global_audit_logs: AuditLogRecord[];
 }
 
